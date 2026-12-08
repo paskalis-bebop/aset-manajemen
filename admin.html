@@ -82,7 +82,8 @@
 
   .topbar{display:flex; align-items:center; justify-content:space-between; padding:20px 40px; border-bottom:1px solid var(--hairline); position:sticky; top:0; background:var(--parchment); z-index:20; gap:14px; flex-wrap:wrap;}
   .topbar h2{font-family:var(--font-display); font-size:19px; margin:0; font-weight:600;}
-  .whoami{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--slate);}
+  .whoami{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--slate);
+    flex-wrap:wrap; justify-content:flex-end;}
   .role-chip{font-family:var(--font-mono); font-size:10px; letter-spacing:0.08em; text-transform:uppercase; padding:3px 9px; border-radius:20px; font-weight:600;}
   /* ---- matriks hak akses ---- */
   .akses-wrap{overflow-x:auto;}
@@ -118,6 +119,50 @@
   .pd-body iframe{width:100%; height:100%; border:0; display:block;}
   .pd-fallback{padding:26px; font-size:14px; line-height:1.7; color:var(--slate);}
   @media (max-width:640px){ .pd-overlay{padding:0;} .pd-box{height:100vh; border-radius:0;} }
+
+  /* ---- chip status izin Google Drive di bilah atas ---- */
+  .dchip{display:none; align-items:center; gap:7px; font-size:11.5px; font-weight:600;
+    letter-spacing:0.02em; padding:5px 11px; border-radius:20px; cursor:pointer;
+    border:1px solid var(--line-soft); background:var(--surface); color:var(--slate);
+    font-variant-numeric:tabular-nums; white-space:nowrap; transition:border-color .15s;}
+  .dchip.tampil{display:inline-flex;}
+  .dchip:hover{border-color:var(--brass);}
+  .dchip:focus-visible{outline:2px solid var(--brass); outline-offset:2px;}
+  .dchip .titik{width:7px; height:7px; border-radius:50%; flex:none; background:var(--slate); opacity:.45;}
+  .dchip .jam{font-family:var(--font-mono); font-size:11px;}
+  .dchip.aktif{color:var(--ledger-green); border-color:var(--ledger-green); background:var(--tint-green);}
+  .dchip.aktif .titik{background:var(--ledger-green); opacity:1;}
+  .dchip.segera{color:var(--rust); border-color:var(--rust); background:var(--tint-rust);}
+  .dchip.segera .titik{background:var(--rust); opacity:1; animation:dkedip 1.1s ease-in-out infinite;}
+  @keyframes dkedip{0%,100%{opacity:1;} 50%{opacity:.25;}}
+
+  /* ---- modal izin Google ---- */
+  .iz-box{background:var(--surface); border-radius:10px; width:min(520px,100%);
+    padding:26px 28px 22px; box-shadow:0 24px 60px var(--shadow-lg);}
+  .iz-box h3{font-family:var(--font-display); font-size:19px; margin:0 0 10px; color:var(--ink);}
+  .iz-box p{font-size:13.5px; line-height:1.65; color:var(--slate); margin:0 0 14px;}
+  .iz-box p b{color:var(--ink);}
+  .iz-lencana{display:inline-flex; align-items:center; justify-content:center;
+    width:42px; height:42px; border-radius:50%; font-size:20px; margin-bottom:14px;}
+  .iz-lencana.tanya{background:var(--tint-slate); color:var(--slate);}
+  .iz-lencana.ok{background:var(--tint-green); color:var(--ledger-green);}
+  .iz-lencana.gagal{background:var(--tint-rust); color:var(--rust);}
+  .iz-langkah{list-style:none; padding:0; margin:0 0 16px; counter-reset:izl;}
+  .iz-langkah li{position:relative; padding:0 0 0 30px; margin-bottom:9px;
+    font-size:13px; line-height:1.6; color:var(--slate); counter-increment:izl;}
+  .iz-langkah li::before{content:counter(izl); position:absolute; left:0; top:1px;
+    width:20px; height:20px; border-radius:50%; background:var(--tint-slate);
+    color:var(--ink); font-family:var(--font-mono); font-size:10.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;}
+  .iz-langkah li b{color:var(--ink);}
+  .iz-langkah li .awas{color:var(--rust); font-weight:700;}
+  .iz-aksi{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:18px;}
+  .iz-aksi .tumbuh{flex:1;}
+  .iz-nota{font-size:12px; color:var(--slate); margin:14px 0 0; padding-top:13px;
+    border-top:1px solid var(--line-soft); line-height:1.6;}
+  .iz-galat{background:var(--tint-rust); color:var(--rust); font-size:12.5px;
+    padding:10px 12px; border-radius:4px; line-height:1.55; margin:0 0 14px;}
+  @media (max-width:640px){ .iz-box{padding:22px 20px 18px;} .iz-aksi .btn{width:100%;} }
   /* ---- permohonan akun ---- */
   .lencana{display:inline-block; min-width:19px; padding:1px 6px; border-radius:10px;
     background:var(--brass-bright); color:var(--navy-deep); font-size:11px;
@@ -387,6 +432,9 @@
       <div class="whoami">
         <button class="modebtn" id="modeBtn"><span data-icon>☾</span><span data-label>Gelap</span></button>
         <button class="modebtn" id="panduanBtn" onclick="bukaPanduan()" style="display:none;">Panduan</button>
+        <button type="button" class="dchip" id="driveChip" onclick="bukaIzinDrive('chip')" title="Status izin unggah ke Google Drive">
+          <span class="titik"></span><span id="driveChipTeks">Drive</span>
+        </button>
         <span id="whoamiEmail"></span>
         <span class="role-chip" id="whoamiRole"></span>
         <button class="btn-logout" id="logoutBtn">Keluar</button>
@@ -506,8 +554,8 @@
       <div class="form-box">
         <label style="margin-bottom:10px;">Unggah Berkas Baru</label>
         <div class="wajib-box" style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
-          <span style="flex:1; min-width:280px;"><b>Pertama kali mengunggah hari ini?</b> Tekan tombol di samping lebih dulu. Browser memblokir jendela izin Google bila dibuka setelah pemilih berkas, jadi izinnya diambil dari klik tombol ini. Berlaku sekitar satu jam.</span>
-          <button class="btn btn-primary" style="white-space:nowrap;" onclick="testDriveAuthAkun()">Beri Izin Google</button>
+          <span style="flex:1; min-width:280px;">Izin unggah ke Google Drive berumur <b>satu jam</b>. Sisa waktunya terlihat pada chip <b>Drive</b> di bilah atas. Tidak perlu menekan tombol ini lebih dulu — kalau izinnya sudah habis, tombol Unggah akan memintanya sendiri. Tombol di samping hanya pintasan bila Anda ingin menyiapkannya lebih awal.</span>
+          <button class="btn btn-primary" style="white-space:nowrap;" onclick="bukaIzinDrive('chip')">Siapkan Izin Google</button>
         </div>
         <div id="izin_msg2" class="auth-msg"></div>
         <div class="upload-grid">
@@ -782,7 +830,10 @@ async function loadProfileAndShowApp(user){
     if (themeState) renderThemeEditor();
   });
   await refreshAll();
-  if (bolehTab('berkas')){ await loadDriveConfig(); await loadAssets(); }
+  /* Client ID dibutuhkan oleh setiap tab yang punya tombol unggah,
+     bukan hanya tab Berkas & Unggahan. */
+  if (['berkas','dokumen','video','perikop','halaman','pengguna'].some(bolehTab)) await loadDriveConfig();
+  if (bolehTab('berkas')) await loadAssets();
   if (bolehTab('beranda')){ await loadHero(); }
   await loadPanduan();
   await loadSuperAdmin();
@@ -795,6 +846,8 @@ async function loadProfileAndShowApp(user){
     themeState = await window.loadTheme(supabaseClient);
     renderThemeEditor();
   }
+  window.segarkanChipDrive();
+  izMulaiJam();
 }
 
 /* =========================================================
@@ -2201,20 +2254,133 @@ const KIND_FOLDER = { video:'drive_folder_video', image:'drive_folder_image', do
 
 /* Membuka pemilih berkas, mengunggah, lalu mencatat ke pustaka.
    onDone(asset) opsional — dipakai form video/dokumen/gambar. */
-window.uploadFor = function(kind, onDone){
-  /* Jendela izin Google hanya boleh dibuka dari klik langsung. Kalau izin
-     belum dikantongi, minta sekarang — pemilih berkas menyusul pada klik
-     berikutnya, karena peristiwa "change" tidak dihitung sebagai klik oleh
-     browser dan pop-upnya akan diblokir. */
-  if (!window.GDrive.hasToken()){
-    window.GDrive.getToken().then(() => {
-      alert('Izin Google berhasil diberikan.\n\nSilakan klik tombol Unggah sekali lagi untuk memilih berkas. Izin ini berlaku sekitar satu jam, jadi unggahan berikutnya langsung membuka pemilih berkas.');
-    }).catch(err => {
-      alert('Izin Google diperlukan sebelum mengunggah.\n\n' + (err.message || '') +
-            '\n\nPastikan Admin sudah mengisi Client ID, dan email Anda terdaftar sebagai Test user di Google Cloud.');
-    });
+/* =========================================================
+   IZIN GOOGLE DRIVE — chip hitung mundur + modal berpemandu
+   Jendela izin Google hanya boleh dibuka dari klik langsung: peristiwa
+   "change" pada pemilih berkas tidak dihitung sebagai klik, sehingga
+   pop-upnya diblokir browser. Modal ini menyediakan klik tersebut,
+   lalu menawarkan tombol kedua untuk membuka pemilih berkas.
+   ========================================================= */
+let _izTertunda = null;   /* {kind, onDone} — unggahan yang menanti izin */
+let _izJam = null;        /* interval hitung mundur */
+
+function izFormat(ms){
+  const d = Math.max(0, Math.round(ms / 1000));
+  return String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+}
+
+/* Hanya peran yang benar-benar punya tombol unggah yang melihat chip ini. */
+function izRelevan(){
+  if (!DRIVE_CFG || !DRIVE_CFG.google_client_id) return false;
+  return ['berkas','dokumen','video','perikop','halaman','pengguna'].some(bolehTab);
+}
+
+window.segarkanChipDrive = function(){
+  const chip = document.getElementById('driveChip');
+  const teks = document.getElementById('driveChipTeks');
+  if (!chip || !teks) return;
+
+  if (!izRelevan()){ chip.classList.remove('tampil'); return; }
+  chip.classList.add('tampil');
+
+  const sisa = window.GDrive.expiresIn();
+  chip.classList.remove('aktif','segera');
+  if (sisa <= 0){
+    teks.textContent = 'Drive · belum ada izin';
+    chip.title = 'Belum ada izin unggah. Klik untuk memberikannya sekarang.';
+  } else {
+    chip.classList.add(sisa < 5 * 60000 ? 'segera' : 'aktif');
+    teks.innerHTML = 'Drive · <span class="jam">' + izFormat(sisa) + '</span>';
+    chip.title = 'Izin unggah aktif, sisa ' + izFormat(sisa) + '. Klik untuk memperbarui.';
+  }
+
+  /* Sisa waktu ikut diperbarui bila modal sedang terbuka. Bila izin habis
+     tepat saat modal "sedang aktif" terbuka, modal berganti sendiri
+     menjadi permintaan izin supaya tidak menampilkan keterangan basi. */
+  const a = document.getElementById('izSisaAktif');
+  if (a){
+    a.textContent = sisa > 0 ? izFormat(sisa) : 'habis';
+    const aktifTampil = document.getElementById('izAktif').style.display !== 'none';
+    const modalBuka   = document.getElementById('izOverlay').classList.contains('show');
+    if (sisa <= 0 && modalBuka && aktifTampil) window.bukaIzinDrive('unggah');
+  }
+};
+
+function izMulaiJam(){
+  if (_izJam) return;
+  _izJam = setInterval(window.segarkanChipDrive, 1000);
+}
+
+function izTampilkan(bagian){
+  ['izMinta','izSukses','izGagal','izAktif'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (id === bagian) ? '' : 'none';
+  });
+  document.getElementById('izOverlay').classList.add('show');
+}
+
+/* sumber: 'chip' bila dibuka dari bilah atas, 'unggah' bila dari tombol Unggah */
+window.bukaIzinDrive = function(sumber){
+  if (!DRIVE_CFG || !DRIVE_CFG.google_client_id){
+    alert('Pengaturan Google Drive belum diisi.\n\nAdmin perlu mengisi OAuth Client ID di tab "Berkas & Unggahan" lebih dulu.');
     return;
   }
+  if (sumber === 'chip' && window.GDrive.hasToken()){
+    window.segarkanChipDrive();
+    izTampilkan('izAktif');
+    return;
+  }
+  /* Browser yang sudah pernah memberi izin tidak perlu dibacakan ulang
+     seluruh langkahnya — cukup satu kalimat. */
+  const ulang = window.GDrive.pernahIzin();
+  const langkah = document.getElementById('izLangkah');
+  const nota    = document.getElementById('izNota');
+  const intro   = document.getElementById('izIntro');
+  const tombol  = document.getElementById('izTombolMinta');
+  if (langkah) langkah.style.display = ulang ? 'none' : '';
+  if (nota)    nota.style.display    = ulang ? 'none' : '';
+  if (intro)   intro.innerHTML = ulang
+    ? 'Izin unggah ke Google Drive sudah berakhir — umurnya memang hanya satu jam. Perpanjang sekarang, lalu lanjutkan memilih berkas.'
+    : 'Untuk <b>mengunggah</b> berkas, portal perlu izin menulis ke Google Drive Anda. Izin ini diminta sekali, lalu berlaku <b>satu jam</b> — unggahan berikutnya langsung membuka pemilih berkas.';
+  if (tombol) tombol.textContent = ulang ? 'Perpanjang Izin Google' : 'Beri Izin Google';
+  izTampilkan('izMinta');
+};
+
+window.tutupIzinDrive = function(){
+  document.getElementById('izOverlay').classList.remove('show');
+  _izTertunda = null;
+};
+
+/* Dipanggil dari klik tombol di dalam modal — inilah klik yang
+   dipakai browser untuk mengizinkan pop-up Google terbuka. */
+window.mintaIzinDrive = function(){
+  const tombol = document.getElementById('izTombolMinta');
+  if (tombol){ tombol.disabled = true; tombol.textContent = 'Menunggu jendela Google…'; }
+
+  window.GDrive.getToken().then(() => {
+    window.segarkanChipDrive();
+    const s = document.getElementById('izSisaSukses');
+    if (s) s.textContent = izFormat(window.GDrive.expiresIn());
+    const lanjut = document.getElementById('izTombolLanjut');
+    if (lanjut) lanjut.style.display = _izTertunda ? '' : 'none';
+    izTampilkan('izSukses');
+  }).catch(err => {
+    document.getElementById('izPesanGagal').textContent = err.message || 'Izin akses Google tidak diberikan.';
+    izTampilkan('izGagal');
+  }).finally(() => {
+    if (tombol){ tombol.disabled = false; tombol.textContent = window.GDrive.pernahIzin() ? 'Perpanjang Izin Google' : 'Beri Izin Google'; }
+  });
+};
+
+/* Klik kedua: membuka pemilih berkas untuk unggahan yang tadi tertunda. */
+window.lanjutkanUnggah = function(){
+  const tugas = _izTertunda;
+  document.getElementById('izOverlay').classList.remove('show');
+  _izTertunda = null;
+  if (tugas) izBukaPemilih(tugas.kind, tugas.onDone);
+};
+
+function izBukaPemilih(kind, onDone){
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = KIND_ACCEPT[kind] || '*/*';
@@ -2229,9 +2395,19 @@ window.uploadFor = function(kind, onDone){
     }
   };
   input.click();
+}
+
+window.uploadFor = function(kind, onDone){
+  if (!window.GDrive.hasToken()){
+    _izTertunda = { kind: kind, onDone: onDone };
+    window.bukaIzinDrive('unggah');
+    return;
+  }
+  izBukaPemilih(kind, onDone);
 };
 
 window.pickAndUpload = function(kind){ window.uploadFor(kind, null); };
+
 
 async function doUpload(kind, file){
   const box = document.getElementById('uploadProgress');
@@ -2674,11 +2850,9 @@ window.unggahPanduan = function(peran){
     msgBox('panduan_msg','Isi dulu Pengaturan Google Drive di tab Berkas & Unggahan.','error');
     return;
   }
-  if (!window.GDrive.hasToken()){
-    msgBox('panduan_msg','Izin Google belum ada. Jendela izin akan terbuka — setelah selesai, klik Unggah sekali lagi.','error');
-  } else {
-    msgBox('panduan_msg','Mengunggah…','ok');
-  }
+  /* Bila izin belum ada, uploadFor membuka modal izin lebih dulu —
+     tidak perlu pesan tambahan di sini. */
+  if (window.GDrive.hasToken()) msgBox('panduan_msg','Mengunggah…','ok');
   window.uploadFor('document', async a => {
     const ok = await simpanPanduan(peran, a.drive_file_id);
     if (ok) msgBox('panduan_msg','Panduan ' + peran + ' berhasil diunggah.','ok');
@@ -2722,6 +2896,73 @@ document.addEventListener('keydown', e => {
     <div class="pd-body">
       <iframe id="pdFrame" title="Panduan pengguna"></iframe>
     </div>
+  </div>
+</div>
+
+<!-- ===== MODAL IZIN GOOGLE DRIVE ===== -->
+<div class="pd-overlay" id="izOverlay" onclick="if(event.target===this) tutupIzinDrive()">
+  <div class="iz-box" role="dialog" aria-modal="true" aria-labelledby="izJudul">
+
+    <!-- 1 · meminta izin -->
+    <div id="izMinta">
+      <div class="iz-lencana tanya">&#63;</div>
+      <h3 id="izJudul">Izin Google diperlukan</h3>
+      <p id="izIntro">Untuk <b>mengunggah</b> berkas, portal perlu izin menulis ke Google Drive Anda.
+         Izin ini diminta sekali, lalu berlaku <b>satu jam</b> — unggahan berikutnya langsung membuka pemilih berkas.</p>
+      <ol class="iz-langkah" id="izLangkah">
+        <li>Tekan <b>Beri Izin Google</b>, jendela Google terbuka</li>
+        <li>Pilih akun Google Anda</li>
+        <li>Bila muncul <b>&ldquo;Google belum memverifikasi aplikasi ini&rdquo;</b>, klik tautan kecil <span class="awas">Lanjutkan</span> &mdash; bukan tombol biru &ldquo;Kembali ke tempat aman&rdquo;</li>
+        <li>Klik <b>Izinkan</b></li>
+      </ol>
+      <p class="iz-nota" id="izNota">Cakupan izinnya <b>drive.file</b>: portal hanya dapat menyentuh berkas yang dibuat lewat portal ini,
+         dan tidak dapat membaca berkas lain di Drive Anda.</p>
+      <div class="iz-aksi">
+        <button class="btn btn-primary tumbuh" id="izTombolMinta" onclick="mintaIzinDrive()">Beri Izin Google</button>
+        <button class="btn btn-secondary" onclick="tutupIzinDrive()">Batal</button>
+      </div>
+    </div>
+
+    <!-- 2 · berhasil -->
+    <div id="izSukses" style="display:none;">
+      <div class="iz-lencana ok">&#10003;</div>
+      <h3>Izin aktif</h3>
+      <p>Berlaku <b><span id="izSisaSukses">satu jam</span></b> ke depan. Sisa waktunya terlihat di chip
+         <b>Drive</b> pada bilah atas, dan selama masih hijau tombol Unggah langsung membuka pemilih berkas.</p>
+      <div class="iz-aksi">
+        <button class="btn btn-primary tumbuh" id="izTombolLanjut" onclick="lanjutkanUnggah()">Pilih Berkas Sekarang</button>
+        <button class="btn btn-secondary" onclick="tutupIzinDrive()">Nanti Saja</button>
+      </div>
+    </div>
+
+    <!-- 3 · gagal -->
+    <div id="izGagal" style="display:none;">
+      <div class="iz-lencana gagal">&#33;</div>
+      <h3>Izin belum diberikan</h3>
+      <div class="iz-galat" id="izPesanGagal"></div>
+      <p>Yang biasanya menjadi penyebab: jendela Google tertutup sebelum selesai, pop-up diblokir browser
+         (lihat ikon kecil di ujung kanan bilah alamat), atau email Anda belum terdaftar sebagai
+         <b>Test user</b> di Google Cloud &mdash; hubungi Administrator untuk yang terakhir.</p>
+      <div class="iz-aksi">
+        <button class="btn btn-primary tumbuh" onclick="mintaIzinDrive()">Coba Lagi</button>
+        <button class="btn btn-secondary" onclick="tutupIzinDrive()">Tutup</button>
+      </div>
+    </div>
+
+    <!-- 4 · sudah aktif (dibuka dari chip) -->
+    <div id="izAktif" style="display:none;">
+      <div class="iz-lencana ok">&#10003;</div>
+      <h3>Izin Drive sedang aktif</h3>
+      <p>Sisa waktu <b><span id="izSisaAktif">—</span></b>. Selama angka ini berjalan, tombol Unggah
+         langsung membuka pemilih berkas tanpa melewati jendela Google lagi.</p>
+      <p>Bila sedang akan mengunggah berkas besar dan sisanya tinggal sedikit, perbarui sekarang supaya
+         unggahan tidak terputus di tengah jalan.</p>
+      <div class="iz-aksi">
+        <button class="btn btn-secondary tumbuh" onclick="mintaIzinDrive()">Perbarui Izin</button>
+        <button class="btn btn-primary" onclick="tutupIzinDrive()">Tutup</button>
+      </div>
+    </div>
+
   </div>
 </div>
 </body>

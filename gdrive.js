@@ -36,6 +36,22 @@ window.GDrive = {
     return !!(this._token && Date.now() < this._expiry - 60000);
   },
 
+  /* Sisa umur izin yang masih aman dipakai, dalam milidetik.
+     Mencapai 0 pada saat yang sama dengan hasToken() menjadi false,
+     sehingga hitung mundur di bilah atas tidak pernah berbohong. */
+  expiresIn(){
+    if (!this._token) return 0;
+    const sisa = this._expiry - 60000 - Date.now();
+    return sisa > 0 ? sisa : 0;
+  },
+
+  /* Apakah browser ini pernah berhasil memberi izin? Dipakai supaya
+     penjelasan panjang (termasuk layar "Google belum memverifikasi")
+     hanya ditampilkan pada kali pertama saja. */
+  pernahIzin(){
+    try { return localStorage.getItem('am_drive_izin') === '1'; } catch(e){ return false; }
+  },
+
   /* Meminta izin akses (menampilkan jendela login Google bila perlu) */
   getToken(){
     return new Promise((resolve, reject) => {
@@ -54,6 +70,8 @@ window.GDrive = {
               if (resp && resp.access_token){
                 this._token = resp.access_token;
                 this._expiry = Date.now() + ((resp.expires_in || 3600) * 1000);
+                try { localStorage.setItem('am_drive_izin','1'); } catch(e){}
+                if (typeof window.segarkanChipDrive === 'function') window.segarkanChipDrive();
                 if (this._pendingResolve) this._pendingResolve(this._token);
               } else {
                 const msg = (resp && resp.error_description) || (resp && resp.error) || 'Izin akses Google tidak diberikan.';
