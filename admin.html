@@ -120,6 +120,19 @@
   .pd-fallback{padding:26px; font-size:14px; line-height:1.7; color:var(--slate);}
   @media (max-width:640px){ .pd-overlay{padding:0;} .pd-box{height:100vh; border-radius:0;} }
 
+  /* ---- kolom "Terakhir diperbarui" pada tabel panduan ---- */
+  #panduanTable td{vertical-align:middle;}
+  .pd-waktu{display:block; color:var(--ink); font-size:13px; font-variant-numeric:tabular-nums;}
+  .pd-kecil{display:block; color:var(--slate); font-size:11.5px; margin-top:2px;}
+  .pd-kerja{display:inline-flex; align-items:center; gap:6px; color:var(--brass-bright);
+    font-weight:600; font-size:13px;}
+  .pd-kerja::first-letter{display:inline-block; animation:pdputar 1s linear infinite;}
+  @keyframes pdputar{to{transform:rotate(360deg);}}
+  .pd-sukses{display:block; color:var(--ledger-green); font-weight:700; font-size:13px;}
+  .pd-gagal{display:block; color:var(--rust); font-weight:600; font-size:12.5px; line-height:1.5;}
+  .pd-baris-baru td{background:var(--tint-green); transition:background 1.2s ease;}
+  #panduanTable .btn[disabled]{opacity:.42; cursor:not-allowed;}
+
   /* ---- chip status izin Google Drive di bilah atas ---- */
   .dchip{display:none; align-items:center; gap:7px; font-size:11.5px; font-weight:600;
     letter-spacing:0.02em; padding:5px 11px; border-radius:20px; cursor:pointer;
@@ -504,7 +517,8 @@
           <b>Hanya Admin yang dapat mengunggah panduan.</b> Berkas masuk ke folder Dokumen di Google Drive, jadi pastikan pengaturan Google Drive sudah terisi lebih dulu. Peran yang panduannya belum diunggah tidak akan melihat tombol Panduan sama sekali.
         </div>
         <div id="panduan_msg"></div>
-        <table id="panduanTable"><thead><tr><th width="22%">Panduan untuk</th><th>Status</th><th width="30%">Aksi</th></tr></thead><tbody id="panduanBody"></tbody></table>
+        <table id="panduanTable"><thead><tr><th width="18%">Panduan untuk</th><th width="22%">Status</th><th>Terakhir diperbarui</th><th width="28%">Aksi</th></tr></thead><tbody id="panduanBody"></tbody></table>
+        <p class="hint" style="margin-bottom:0;">Kolom <b>Terakhir diperbarui</b> mencatat kapan berkas itu terakhir diganti, sehingga mudah terlihat panduan mana yang masih versi lama. Panduan yang diunggah sebelum fitur ini ada tertulis <i>belum tercatat</i> &mdash; akan terisi sendiri pada unggahan berikutnya.</p>
       </div>
       <div class="note-box">
         <b>Mengganti kata sandi / email pengguna lain</b>
@@ -718,8 +732,9 @@
         <div class="wajib-box">
           <b>⚠ WAJIB sekali di awal.</b> Sebelum dapat mengunggah berkas, Anda harus memberi izin kepada portal satu kali.
           Tekan tombol di bawah, lalu di jendela Google: pilih akun → kalau muncul layar
-          <b>“Google belum memverifikasi aplikasi ini”</b> klik tautan kecil <b class="wajib">Lanjutkan</b>
-          (<b>bukan</b> tombol biru “Kembali ke tempat aman”) → <b>Izinkan</b>.
+          <b>“Google belum memverifikasi aplikasi ini”</b> klik tulisan kecil <b class="wajib">Lanjutan</b>
+          di pojok kiri bawah (<b>bukan</b> tombol biru “Kembali ke tempat aman”, <b>bukan</b> “Pelajari lebih lanjut”)
+          → klik tautan <b class="wajib">Buka Portal Manajemen Aset PLN (tidak aman)</b> → <b>Lanjutkan</b> → <b>Izinkan</b>.
         </div>
         <p class="hint" style="margin-top:0;">Cukup dilakukan sekali per browser. Tidak ada berkas yang diunggah saat menekan tombol ini — hanya memeriksa izin.</p>
         <div id="izin_msg" class="auth-msg"></div>
@@ -2377,33 +2392,39 @@ window.lanjutkanUnggah = function(){
   const tugas = _izTertunda;
   document.getElementById('izOverlay').classList.remove('show');
   _izTertunda = null;
-  if (tugas) izBukaPemilih(tugas.kind, tugas.onDone);
+  if (tugas) izBukaPemilih(tugas.kind, tugas.onDone, tugas.onMulai, tugas.onGagal);
 };
 
-function izBukaPemilih(kind, onDone){
+/* onMulai dipanggil setelah berkas dipilih (bukan saat tombol diklik),
+   onGagal bila unggahan ke Drive gagal — keduanya opsional, dipakai
+   pemanggil yang ingin menampilkan keadaan di barisnya sendiri. */
+function izBukaPemilih(kind, onDone, onMulai, onGagal){
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = KIND_ACCEPT[kind] || '*/*';
   input.onchange = async () => {
     const file = input.files && input.files[0];
     if (!file) return;
+    if (typeof onMulai === 'function') onMulai(file);
     try {
       const asset = await doUpload(kind, file);
       if (typeof onDone === 'function') onDone(asset);
     } catch(err){
-      alert('Unggahan gagal: ' + (err.message || 'kesalahan tidak diketahui'));
+      const pesan = err.message || 'kesalahan tidak diketahui';
+      if (typeof onGagal === 'function') onGagal(pesan);
+      else alert('Unggahan gagal: ' + pesan);
     }
   };
   input.click();
 }
 
-window.uploadFor = function(kind, onDone){
+window.uploadFor = function(kind, onDone, onMulai, onGagal){
   if (!window.GDrive.hasToken()){
-    _izTertunda = { kind: kind, onDone: onDone };
+    _izTertunda = { kind: kind, onDone: onDone, onMulai: onMulai, onGagal: onGagal };
     window.bukaIzinDrive('unggah');
     return;
   }
-  izBukaPemilih(kind, onDone);
+  izBukaPemilih(kind, onDone, onMulai, onGagal);
 };
 
 window.pickAndUpload = function(kind){ window.uploadFor(kind, null); };
@@ -2801,13 +2822,50 @@ const PANDUAN_KEY = {
 };
 let PANDUAN = { admin:'', kontributor:'', supporter:'', viewer:'' };
 
+/* Waktu unggah terakhir tiap panduan (ISO), disimpan di site_settings
+   dengan kunci panduan_<peran>_pada. Dibuat otomatis lewat upsert —
+   tidak perlu migrasi SQL tambahan. */
+const PANDUAN_KEY_WAKTU = {
+  admin:'panduan_admin_pada', kontributor:'panduan_kontributor_pada',
+  supporter:'panduan_supporter_pada', viewer:'panduan_viewer_pada'
+};
+let PANDUAN_WAKTU = { admin:'', kontributor:'', supporter:'', viewer:'' };
+/* Keadaan sesaat per baris: {peran: {jenis:'kerja'|'sukses'|'gagal', pesan}} */
+let PANDUAN_KERJA = {};
+
+const BULAN_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function waktuRingkas(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const p = n => String(n).padStart(2,'0');
+  return d.getDate() + ' ' + BULAN_ID[d.getMonth()] + ' ' + d.getFullYear() +
+         ', ' + p(d.getHours()) + '.' + p(d.getMinutes());
+}
+function berapaLalu(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const menit = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (menit < 1)    return 'baru saja';
+  if (menit < 60)   return menit + ' menit lalu';
+  const jam = Math.floor(menit / 60);
+  if (jam < 24)     return jam + ' jam lalu';
+  const hari = Math.floor(jam / 24);
+  if (hari === 1)   return 'kemarin';
+  if (hari < 30)    return hari + ' hari lalu';
+  const bulan = Math.floor(hari / 30);
+  return bulan < 12 ? bulan + ' bulan lalu' : Math.floor(bulan/12) + ' tahun lalu';
+}
+
 async function loadPanduan(){
   try{
+    const semua = Object.values(PANDUAN_KEY).concat(Object.values(PANDUAN_KEY_WAKTU));
     const { data } = await supabaseClient.from('site_settings')
-      .select('key,value').in('key', Object.values(PANDUAN_KEY));
+      .select('key,value').in('key', semua);
     (data || []).forEach(r => {
       const peran = Object.keys(PANDUAN_KEY).find(p => PANDUAN_KEY[p] === r.key);
-      if (peran) PANDUAN[peran] = (r.value || '').trim();
+      if (peran){ PANDUAN[peran] = (r.value || '').trim(); return; }
+      const pw = Object.keys(PANDUAN_KEY_WAKTU).find(p => PANDUAN_KEY_WAKTU[p] === r.key);
+      if (pw) PANDUAN_WAKTU[pw] = (r.value || '').trim();
     });
   } catch(e){ /* biarkan kosong */ }
   const btn = document.getElementById('panduanBtn');
@@ -2823,21 +2881,65 @@ function renderPanduanAdmin(){
     const status = id
       ? '<span style="color:var(--green);font-weight:600;">Sudah diunggah</span>'
       : '<span style="color:var(--slate);">Belum ada — tombol Panduan disembunyikan</span>';
+
+    /* Kolom "Terakhir diperbarui" — selama proses berlangsung kolom inilah
+       yang menampilkan keadaan sesaat, supaya terlihat di baris yang tepat. */
+    const kerja = PANDUAN_KERJA[r];
+    let kapan;
+    if (kerja && kerja.jenis === 'kerja'){
+      kapan = '<span class="pd-kerja">&#8635; ' + esc(kerja.pesan || 'Mengunggah…') + '</span>';
+    } else if (kerja && kerja.jenis === 'sukses'){
+      kapan = '<span class="pd-sukses">&#10003; Berhasil diunggah</span>' +
+              '<span class="pd-kecil">' + esc(waktuRingkas(PANDUAN_WAKTU[r])) + '</span>';
+    } else if (kerja && kerja.jenis === 'gagal'){
+      kapan = '<span class="pd-gagal">&#33; ' + esc(kerja.pesan || 'Gagal') + '</span>';
+    } else if (PANDUAN_WAKTU[r]){
+      kapan = '<span class="pd-waktu">' + esc(waktuRingkas(PANDUAN_WAKTU[r])) + '</span>' +
+              '<span class="pd-kecil">' + esc(berapaLalu(PANDUAN_WAKTU[r])) + '</span>';
+    } else if (id){
+      kapan = '<span class="pd-kecil">belum tercatat</span>';
+    } else {
+      kapan = '<span class="pd-kecil">&mdash;</span>';
+    }
+
+    const sibuk = !!(kerja && kerja.jenis === 'kerja');
+    const mati  = sibuk ? ' disabled' : '';
     const lihat = id
       ? ' <a class="btn btn-secondary" style="padding:5px 11px;font-size:12px;" href="' +
         driveViewUrl(id) + '" target="_blank" rel="noopener">Lihat</a>' +
-        ' <button class="btn btn-secondary" style="padding:5px 11px;font-size:12px;" onclick="hapusPanduan(\'' + r + '\')">Hapus</button>'
+        ' <button class="btn btn-secondary" style="padding:5px 11px;font-size:12px;"' + mati +
+        ' onclick="hapusPanduan(\'' + r + '\')">Hapus</button>'
       : '';
-    return '<tr><td><b>' + esc(nama) + '</b></td><td>' + status + '</td>' +
-      '<td><button class="btn btn-secondary" style="padding:5px 11px;font-size:12px;" onclick="unggahPanduan(\'' + r + '\')">&uarr; Unggah</button>' + lihat + '</td></tr>';
+    return '<tr' + (sibuk ? ' class="pd-baris-sibuk"' : (kerja && kerja.jenis === 'sukses' ? ' class="pd-baris-baru"' : '')) + '>' +
+      '<td><b>' + esc(nama) + '</b></td><td>' + status + '</td><td>' + kapan + '</td>' +
+      '<td><button class="btn btn-secondary" style="padding:5px 11px;font-size:12px;"' + mati +
+      ' onclick="unggahPanduan(\'' + r + '\')">&uarr; Unggah</button>' + lihat + '</td></tr>';
   }).join('');
 }
 
+/* Menandai baris, lalu menghapus tanda sukses/gagal setelah beberapa detik. */
+function tandaiPanduan(peran, jenis, pesan, detik){
+  PANDUAN_KERJA[peran] = { jenis: jenis, pesan: pesan };
+  renderPanduanAdmin();
+  if (detik){
+    setTimeout(() => {
+      if (PANDUAN_KERJA[peran] && PANDUAN_KERJA[peran].jenis === jenis){
+        delete PANDUAN_KERJA[peran];
+        renderPanduanAdmin();
+      }
+    }, detik * 1000);
+  }
+}
+
 async function simpanPanduan(peran, fileId){
-  const { error } = await supabaseClient.from('site_settings')
-    .upsert({ key: PANDUAN_KEY[peran], value: fileId }, { onConflict:'key' });
+  const sekarang = fileId ? new Date().toISOString() : '';
+  const { error } = await supabaseClient.from('site_settings').upsert([
+    { key: PANDUAN_KEY[peran],       value: fileId },
+    { key: PANDUAN_KEY_WAKTU[peran], value: sekarang }
+  ], { onConflict:'key' });
   if (error){ msgBox('panduan_msg', error.message, 'error'); return false; }
   PANDUAN[peran] = fileId;
+  PANDUAN_WAKTU[peran] = sekarang;
   renderPanduanAdmin();
   const btn = document.getElementById('panduanBtn');
   const saya = (currentProfile && currentProfile.role) || 'viewer';
@@ -2850,13 +2952,21 @@ window.unggahPanduan = function(peran){
     msgBox('panduan_msg','Isi dulu Pengaturan Google Drive di tab Berkas & Unggahan.','error');
     return;
   }
-  /* Bila izin belum ada, uploadFor membuka modal izin lebih dulu —
-     tidak perlu pesan tambahan di sini. */
-  if (window.GDrive.hasToken()) msgBox('panduan_msg','Mengunggah…','ok');
-  window.uploadFor('document', async a => {
-    const ok = await simpanPanduan(peran, a.drive_file_id);
-    if (ok) msgBox('panduan_msg','Panduan ' + peran + ' berhasil diunggah.','ok');
-  });
+  /* Keadaan ditampilkan di baris peran yang bersangkutan, bukan sebagai
+     satu pesan di atas tabel — supaya terlihat mana yang baru diperbarui. */
+  window.uploadFor('document',
+    async a => {
+      try {
+        const ok = await simpanPanduan(peran, a.drive_file_id);
+        if (ok) tandaiPanduan(peran, 'sukses', '', 20);
+        else    tandaiPanduan(peran, 'gagal', 'Gagal disimpan', 12);
+      } catch(e){
+        tandaiPanduan(peran, 'gagal', e.message || 'Gagal disimpan', 12);
+      }
+    },
+    () => tandaiPanduan(peran, 'kerja', 'Mengunggah…'),
+    pesan => tandaiPanduan(peran, 'gagal', pesan, 15)
+  );
 };
 
 window.hapusPanduan = async function(peran){
@@ -2912,8 +3022,11 @@ document.addEventListener('keydown', e => {
       <ol class="iz-langkah" id="izLangkah">
         <li>Tekan <b>Beri Izin Google</b>, jendela Google terbuka</li>
         <li>Pilih akun Google Anda</li>
-        <li>Bila muncul <b>&ldquo;Google belum memverifikasi aplikasi ini&rdquo;</b>, klik tautan kecil <span class="awas">Lanjutkan</span> &mdash; bukan tombol biru &ldquo;Kembali ke tempat aman&rdquo;</li>
-        <li>Klik <b>Izinkan</b></li>
+        <li>Muncul layar <b>&ldquo;Google belum memverifikasi aplikasi ini&rdquo;</b>. Di pojok kiri bawah ada tulisan kecil <span class="awas">Lanjutan</span> &mdash; klik itu.
+            <br><b>Jangan</b> klik tombol biru &ldquo;Kembali ke tempat aman&rdquo;, dan <b>jangan</b> klik &ldquo;Pelajari lebih lanjut&rdquo;</li>
+        <li>Di bawahnya muncul tautan <span class="awas">Buka Portal Manajemen Aset PLN (tidak aman)</span> &mdash; klik itu.
+            Tulisan &ldquo;tidak aman&rdquo; wajar: aplikasi ini milik kantor sendiri dan memang belum melewati verifikasi berbayar Google</li>
+        <li>Klik <b>Lanjutkan</b>, lalu <b>Izinkan</b></li>
       </ol>
       <p class="iz-nota" id="izNota">Cakupan izinnya <b>drive.file</b>: portal hanya dapat menyentuh berkas yang dibuat lewat portal ini,
          dan tidak dapat membaca berkas lain di Drive Anda.</p>
