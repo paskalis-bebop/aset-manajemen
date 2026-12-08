@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id" data-mode="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pengajuan Akun — Portal Manajemen Aset</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Anonymous+Pro:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script src="./theme.js"></script>
+<style>
+:root{
+  --bg:#F7F9FB; --surface:#FFFFFF; --surface-2:#F2F5F8; --ink:#16222B; --body:#4A5D6B;
+  --slate:#788B98; --deep:#0B2F40; --deep-soft:#14465D; --on-deep:#E8F0F5;
+  --brand:#0B6E8F; --green:#1B998B; --rust:#B05A3C;
+  --line:#DDE5EA; --line-soft:#EDF1F4;
+  --tint-brand:#E6F0F5; --tint-green:#E7F4F2; --tint-rust:#F7EDE9; --tint-slate:#EDF0F2;
+  --shadow:rgba(11,47,64,.10);
+  --font-display:'Source Sans 3',system-ui,sans-serif;
+  --font-body:'Source Sans 3',system-ui,sans-serif;
+  --font-mono:'Anonymous Pro',ui-monospace,monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--bg); color:var(--body);
+  font-family:var(--font-body); font-size:16px; line-height:1.6;}
+a{color:var(--brand);}
+
+.topbar{background:var(--deep); color:var(--on-deep);}
+.topbar .in{max-width:760px; margin:0 auto; padding:14px 20px;
+  display:flex; align-items:center; gap:14px;}
+.topbar .mk{width:34px; height:34px; border-radius:8px; background:var(--brand);
+  color:#fff; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:13px; flex:0 0 34px;}
+.topbar b{font-family:var(--font-display); font-size:16px; color:#fff; display:block; line-height:1.25;}
+.topbar span{font-size:12.5px; color:#9FBECE;}
+.topbar .sp{flex:1;}
+.topbar button,.topbar a.btn{background:transparent; border:1px solid rgba(255,255,255,.3);
+  color:var(--on-deep); border-radius:7px; padding:7px 13px; font-size:13.5px;
+  cursor:pointer; font-family:inherit; text-decoration:none; white-space:nowrap;}
+
+main{max-width:760px; margin:0 auto; padding:30px 20px 70px;}
+h1{font-family:var(--font-display); font-size:clamp(25px,5vw,34px); font-weight:700;
+  color:var(--ink); margin:0 0 8px; line-height:1.2;}
+.lead{font-size:16.5px; margin:0 0 24px; max-width:60ch;}
+h2{font-family:var(--font-display); font-size:18px; font-weight:600; color:var(--ink);
+  margin:28px 0 10px;}
+
+.box{background:var(--surface); border:1px solid var(--line); border-radius:11px;
+  padding:22px; margin-bottom:18px;}
+.note{border-left:3px solid var(--brand); background:var(--tint-brand);
+  border-radius:0 8px 8px 0; padding:14px 16px; margin:0 0 20px; font-size:14.5px;}
+.note.warn{border-left-color:var(--rust); background:var(--tint-rust);}
+.note b{color:var(--ink);}
+.note p{margin:0;} .note p + p{margin-top:8px;}
+
+label.fl{display:block; font-size:12px; font-family:var(--font-mono);
+  letter-spacing:.07em; text-transform:uppercase; color:var(--slate); margin:0 0 5px;}
+.req{color:var(--rust);}
+input[type=text],input[type=email],input[type=tel],select,textarea{
+  width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:7px;
+  background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:15px;}
+textarea{resize:vertical; min-height:88px; line-height:1.55;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand); outline-offset:1px;}
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+@media(max-width:620px){ .grid{grid-template-columns:1fr;} }
+.field{margin-bottom:16px;}
+.hint{font-size:13px; color:var(--slate); margin:5px 0 0; line-height:1.5;}
+
+.cek{display:flex; gap:10px; align-items:flex-start; font-size:14.5px;
+  line-height:1.55; cursor:pointer;}
+.cek input{width:17px; height:17px; margin-top:3px; flex:0 0 17px; accent-color:var(--brand);}
+#googleCek{display:none; margin-top:10px; padding:12px 14px; border-radius:8px;
+  background:var(--tint-rust); border:1px solid var(--rust);}
+
+.hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  background:var(--deep); color:#fff; border:none; border-radius:8px;
+  padding:13px 26px; font-size:15.5px; font-weight:600; font-family:inherit;
+  cursor:pointer;}
+.btn:hover{background:var(--deep-soft);}
+.btn:disabled{opacity:.55; cursor:not-allowed;}
+.btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line);}
+
+.msg{border-radius:8px; padding:12px 15px; font-size:14.5px; margin:0 0 16px; display:none;}
+.msg.show{display:block;}
+.msg.error{background:var(--tint-rust); border:1px solid var(--rust); color:var(--ink);}
+.msg.ok{background:var(--tint-green); border:1px solid var(--green); color:var(--ink);}
+
+#sukses{display:none; text-align:center; padding:14px 0 6px;}
+#sukses .tick{width:62px; height:62px; border-radius:50%; background:var(--tint-green);
+  color:var(--green); display:flex; align-items:center; justify-content:center;
+  font-size:30px; margin:0 auto 16px;}
+#sukses h1{margin-bottom:12px;}
+#sukses .lead{margin:0 auto 24px;}
+.steps{text-align:left; max-width:460px; margin:0 auto 26px;}
+.steps li{margin-bottom:8px;}
+
+footer{border-top:1px solid var(--line); margin-top:36px; padding-top:16px;
+  font-size:13px; color:var(--slate);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="in">
+    <div class="mk">AM</div>
+    <div>
+      <b>Manajemen Aset</b>
+      <span>Portal sosialisasi internal</span>
+    </div>
+    <div class="sp"></div>
+    <button id="modeBtn"><span data-icon>☾</span></button>
+    <a class="btn" href="./index.html">Kembali ke situs</a>
+  </div>
+</div>
+
+<main>
+
+  <!-- ============ FORMULIR ============ -->
+  <div id="formulir">
+    <h1>Pengajuan Akun Portal</h1>
+    <p class="lead">Isi formulir ini bila Anda perlu ikut mengelola isi portal. Permohonan akan ditinjau Administrator, dan jawabannya dikirim ke email Anda.</p>
+
+    <div class="note">
+      <p><b>Membaca tidak perlu akun.</b> Seluruh materi, video, dan dokumen di portal sudah terbuka untuk siapa saja. Akun hanya diperlukan bila Anda ditugasi menyusun materi, mengunggah berkas, atau mengelola isi portal.</p>
+    </div>
+
+    <div class="msg" id="pesan"></div>
+
+    <form id="form" autocomplete="on">
+      <div class="box">
+        <h2 style="margin-top:0;">Identitas Pemohon</h2>
+
+        <div class="field">
+          <label class="fl" for="f_nama">Nama lengkap <span class="req">*</span></label>
+          <input type="text" id="f_nama" name="name" maxlength="120" required autocomplete="name">
+        </div>
+
+        <div class="field">
+          <label class="fl" for="f_email">Email Google <span class="req">*</span></label>
+          <input type="email" id="f_email" name="email" maxlength="160" required autocomplete="email" placeholder="nama.anda@gmail.com">
+          <p class="hint">Portal menyimpan berkasnya di Google Drive, jadi alamat ini harus berupa <b>Akun Google</b>. Alamat @gmail.com pasti memenuhi syarat.</p>
+          <div id="googleCek">
+            <label class="cek">
+              <input type="checkbox" id="f_konfirm">
+              <span>Alamat ini <b>bukan Gmail</b>. Saya memastikan alamat tersebut sudah terdaftar sebagai <b>Akun Google</b> — bila belum, dapat didaftarkan gratis di <span style="font-family:var(--font-mono);font-size:13px;">accounts.google.com/signup</span> dengan memilih “Gunakan alamat email saya saat ini”.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label class="fl" for="f_unit">Unit kerja / bidang <span class="req">*</span></label>
+            <input type="text" id="f_unit" maxlength="160" required placeholder="mis. UPT Surabaya">
+          </div>
+          <div class="field">
+            <label class="fl" for="f_jabatan">Jabatan</label>
+            <input type="text" id="f_jabatan" maxlength="120">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label class="fl" for="f_telp">Nomor HP / WhatsApp</label>
+            <input type="tel" id="f_telp" maxlength="40" autocomplete="tel">
+            <p class="hint">Dipakai hanya bila Administrator perlu mengonfirmasi dengan cepat.</p>
+          </div>
+          <div class="field">
+            <label class="fl" for="f_narahubung">Atasan / narahubung</label>
+            <input type="text" id="f_narahubung" maxlength="160">
+            <p class="hint">Nama orang yang dapat dimintai konfirmasi bila Anda belum dikenal.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2 style="margin-top:0;">Akses yang Diminta</h2>
+
+        <div class="field">
+          <label class="fl" for="f_peran">Hak akses <span class="req">*</span></label>
+          <select id="f_peran" required>
+            <option value="viewer">Viewer — masuk panel, hanya melihat</option>
+            <option value="supporter">Supporter — seperti Viewer, untuk fitur partisipasi</option>
+            <option value="kontributor" selected>Kontributor — menyusun materi &amp; mengunggah berkas</option>
+          </select>
+          <p class="hint">Administrator dapat menaikkan atau menurunkan pilihan ini sebelum menyetujui. Peran <b>Admin</b> tidak dapat diajukan dan hanya diberikan atas penunjukan langsung.</p>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label class="fl" for="f_keperluan">Keperluan <span class="req">*</span></label>
+          <textarea id="f_keperluan" maxlength="600" required placeholder="Contoh: Ditugasi menyusun materi sosialisasi verifikasi aset untuk UPT Surabaya, perlu mengunggah dokumen dan rekaman rapat."></textarea>
+          <p class="hint">Satu atau dua kalimat sudah cukup. Inilah yang paling menentukan keputusan Administrator.</p>
+        </div>
+      </div>
+
+      <!-- jebakan robot: tidak terlihat pemohon -->
+      <div class="hp" aria-hidden="true">
+        <label for="f_web">Jangan diisi</label>
+        <input type="text" id="f_web" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="note warn">
+        <p>Dengan mengirim formulir ini, nama, email, unit kerja, dan keperluan Anda disimpan di basis data portal dan dikirimkan kepada Administrator untuk ditinjau. Data tidak dipakai untuk keperluan lain.</p>
+      </div>
+
+      <button type="submit" class="btn" id="kirimBtn">Kirim Permohonan</button>
+      <a class="btn btn-ghost" href="./index.html" style="margin-left:8px;">Batal</a>
+    </form>
+  </div>
+
+  <!-- ============ HALAMAN SUKSES ============ -->
+  <div id="sukses">
+    <div class="tick">✓</div>
+    <h1>Permohonan Terkirim</h1>
+    <p class="lead">Terima kasih, <b id="s_nama"></b>. Permohonan Anda sudah masuk dan menunggu tinjauan Administrator.</p>
+    <div class="box" style="text-align:left;">
+      <h2 style="margin-top:0;">Yang terjadi selanjutnya</h2>
+      <ol class="steps">
+        <li>Administrator menerima pemberitahuan permohonan Anda.</li>
+        <li>Ia meninjau keperluan Anda, dan dapat menyesuaikan hak akses yang diberikan.</li>
+        <li>Keputusannya dikirim ke <b id="s_email"></b>.</li>
+        <li>Bila disetujui, Anda menerima email berisi tautan untuk <b>memasang kata sandi sendiri</b> — Administrator tidak pernah mengetahuinya.</li>
+      </ol>
+      <p class="hint" style="margin:0;">Belum ada kabar setelah beberapa hari kerja? Periksa folder spam lebih dulu, lalu hubungi Administrator portal.</p>
+    </div>
+    <a class="btn" href="./index.html">Kembali ke situs</a>
+  </div>
+
+  <footer>
+    Portal Manajemen Aset — PT PLN (Persero), Divisi Manajemen Aset.
+  </footer>
+</main>
+
+<script>
+let supabaseClient = null;
+try{
+  const url = String(window.SUPABASE_URL || '').replace(/\/+$/, '');
+  if (url && window.SUPABASE_ANON_KEY && window.supabase){
+    supabaseClient = window.supabase.createClient(url, window.SUPABASE_ANON_KEY);
+  }
+} catch(e){ console.error(e); }
+
+if (window.applyTheme) window.applyTheme(window.DEFAULT_THEME, window.getThemeMode());
+
+const $ = id => document.getElementById(id);
+function pesan(teks, jenis){
+  const el = $('pesan');
+  el.textContent = teks;
+  el.className = 'msg show ' + jenis;
+  el.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+/* Alamat non-Gmail memunculkan kotak konfirmasi Akun Google. */
+function gmail(e){ return /@(gmail|googlemail)\.com$/i.test(String(e || '').trim()); }
+$('f_email').addEventListener('input', () => {
+  const v = $('f_email').value.trim();
+  const perlu = v.includes('@') && !gmail(v);
+  $('googleCek').style.display = perlu ? 'block' : 'none';
+  if (!perlu) $('f_konfirm').checked = false;
+});
+
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+
+  if ($('f_web').value.trim() !== ''){ return; }   /* robot */
+
+  const nama      = $('f_nama').value.trim();
+  const email     = $('f_email').value.trim();
+  const unit      = $('f_unit').value.trim();
+  const keperluan = $('f_keperluan').value.trim();
+
+  if (!supabaseClient){
+    pesan('Portal belum tersambung ke basis data. Hubungi Administrator.', 'error'); return;
+  }
+  if (keperluan.length < 5){
+    pesan('Mohon jelaskan keperluan Anda, satu kalimat pun cukup.', 'error'); return;
+  }
+  if (!gmail(email) && !$('f_konfirm').checked){
+    pesan('Alamat ini bukan Gmail. Centang dulu pernyataan bahwa alamat tersebut sudah terdaftar sebagai Akun Google, atau gunakan alamat @gmail.com.', 'error');
+    $('googleCek').style.display = 'block';
+    return;
+  }
+
+  const btn = $('kirimBtn');
+  btn.disabled = true; btn.textContent = 'Mengirim…';
+
+  const baris = {
+    nama, email,
+    email_google_dikonfirmasi: gmail(email) ? true : $('f_konfirm').checked,
+    peran_diminta: $('f_peran').value,
+    unit_kerja: unit,
+    jabatan:    $('f_jabatan').value.trim() || null,
+    telepon:    $('f_telp').value.trim() || null,
+    keperluan,
+    narahubung: $('f_narahubung').value.trim() || null
+  };
+
+  const { data, error } = await supabaseClient
+    .from('access_requests').insert(baris).select('id').single();
+
+  if (error){
+    btn.disabled = false; btn.textContent = 'Kirim Permohonan';
+    const dobel = String(error.message || '').toLowerCase().includes('duplicate')
+               || String(error.code || '') === '23505';
+    pesan(dobel
+      ? 'Sudah ada permohonan dengan alamat email ini yang sedang menunggu tinjauan. Mohon tunggu jawabannya, atau hubungi Administrator bila sudah lama.'
+      : 'Permohonan gagal terkirim: ' + (error.message || 'kesalahan tidak diketahui'), 'error');
+    return;
+  }
+
+  /* Pemberitahuan ke Administrator. Kegagalannya tidak membatalkan
+     permohonan — datanya sudah aman tersimpan, dan tetap muncul di panel. */
+  try{
+    await supabaseClient.functions.invoke('kirim-email', {
+      body: { jenis: 'permohonan_baru', id: data.id }
+    });
+  } catch(e){ console.warn('Pemberitahuan email tidak terkirim.', e); }
+
+  $('s_nama').textContent  = nama;
+  $('s_email').textContent = email;
+  $('formulir').style.display = 'none';
+  $('sukses').style.display   = 'block';
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+
+(async () => {
+  if (supabaseClient && window.loadTheme) await window.loadTheme(supabaseClient);
+  if (window.initModeToggle) window.initModeToggle($('modeBtn'));
+})();
+</script>
+</body>
+</html>

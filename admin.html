@@ -118,6 +118,31 @@
   .pd-body iframe{width:100%; height:100%; border:0; display:block;}
   .pd-fallback{padding:26px; font-size:14px; line-height:1.7; color:var(--slate);}
   @media (max-width:640px){ .pd-overlay{padding:0;} .pd-box{height:100vh; border-radius:0;} }
+  /* ---- permohonan akun ---- */
+  .lencana{display:inline-block; min-width:19px; padding:1px 6px; border-radius:10px;
+    background:var(--brass-bright); color:var(--navy-deep); font-size:11px;
+    font-weight:700; text-align:center; margin-left:6px; vertical-align:middle;}
+  .perm{background:var(--surface); border:1px solid var(--line-soft); border-radius:9px;
+    padding:16px 18px; margin-bottom:12px;}
+  .perm-head{display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; margin-bottom:10px;}
+  .perm-head b{font-size:15.5px; color:var(--ink);}
+  .perm-head .em{font-family:var(--font-mono); font-size:12.5px; color:var(--slate);}
+  .perm-head .tgl{margin-left:auto; font-size:12px; color:var(--slate);}
+  .perm-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr));
+    gap:10px 18px; margin-bottom:12px;}
+  .perm-grid .k{font-family:var(--font-mono); font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--slate); display:block; margin-bottom:2px;}
+  .perm-grid .v{font-size:13.5px; color:var(--ink); line-height:1.5;}
+  .perm-why{background:var(--tint-slate); border-radius:7px; padding:11px 13px;
+    font-size:13.5px; line-height:1.55; margin-bottom:13px;}
+  .perm-act{display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    border-top:1px solid var(--line-soft); padding-top:13px;}
+  .perm-act select{padding:7px 10px; font-size:13px; max-width:230px;}
+  .perm-act .sp{flex:1;}
+  .perm-flag{display:inline-block; font-size:11px; font-family:var(--font-mono);
+    letter-spacing:.06em; padding:2px 8px; border-radius:11px;}
+  .flag-ok{background:var(--tint-green); color:var(--green);}
+  .flag-no{background:var(--tint-rust); color:var(--rust);}
   .wajib{color:var(--rust); font-weight:600;}
   .wajib-box{border:1px solid var(--rust); background:var(--tint-rust); border-radius:6px; padding:12px 14px; margin:12px 0; font-size:13px; line-height:1.6; color:var(--ink);}
   .wajib-box b{color:var(--rust);}
@@ -319,7 +344,7 @@
       <div class="field"><label>Kata sandi</label><input type="password" id="authPassword" required autocomplete="current-password" minlength="6"></div>
       <button class="btn btn-primary" type="submit" id="authSubmit">Masuk</button>
     </form>
-    <div class="auth-switch">Akun dibuatkan oleh Administrator melalui panel Kelola Pengguna.</div>
+    <div class="auth-switch">Belum punya akun? <a href="./pengajuan.html" style="color:var(--brass-bright);">Ajukan akun di sini</a> — permohonan Anda ditinjau Administrator.</div>
   </div>
 </div>
 
@@ -350,6 +375,7 @@
     <button class="tabbtn" data-tab="tema" id="tabTemaBtn" style="display:none;">Tema Situs</button>
     <button class="tabbtn" data-tab="beranda" id="tabBerandaBtn" style="display:none;">Tampilan Beranda</button>
     <button class="tabbtn" data-tab="berkas" id="tabBerkasBtn" style="display:none;">Berkas &amp; Unggahan</button>
+    <button class="tabbtn" data-tab="permohonan" id="tabPermohonanBtn" style="display:none;">Permohonan Akun <span class="lencana" id="lencanaPermohonan" style="display:none;">0</span></button>
     <button class="tabbtn" data-tab="akses" id="tabAksesBtn" style="display:none;">Hak Akses</button>
     <button class="tabbtn" data-tab="akun">Akun Saya</button>
     <div class="side-foot"><a href="./index.html" target="_blank">↗ Buka situs publik</a></div>
@@ -522,6 +548,26 @@
       <div id="assetList"><p class="empty-note">Memuat…</p></div>
     </div>
 
+    <!-- ===== PERMOHONAN AKUN ===== -->
+    <div class="panel" id="panelPermohonan" style="display:none;">
+      <div class="panel-head">
+        <p class="hint" style="margin:0;">Permohonan dari orang yang belum punya akun. Anda dapat mengubah hak akses sebelum menyetujui.</p>
+        <button class="btn btn-secondary" onclick="loadPermohonan()">Muat Ulang</button>
+      </div>
+      <div id="perm_msg"></div>
+      <div id="permKosong" class="note-box" style="display:none;">
+        <b>Belum ada permohonan menunggu</b>
+        <p>Permohonan masuk lewat halaman <span style="font-family:var(--font-mono);">pengajuan.html</span>, yang ditautkan dari panduan Viewer dan dari layar masuk.</p>
+      </div>
+      <div id="permList"></div>
+
+      <div class="note-box" style="margin-top:22px;">
+        <b>Riwayat keputusan</b>
+        <p>Permohonan yang sudah diputus tetap tersimpan sebagai rekam jejak.</p>
+        <div id="permRiwayat"></div>
+      </div>
+    </div>
+
     <!-- ===== HAK AKSES ===== -->
     <div class="panel" id="panelAkses" style="display:none;">
       <div class="panel-head">
@@ -537,6 +583,38 @@
         <p><b class="lk">TERKUNCI ·</b> <b>Kolom Akun Saya terkunci menyala</b> untuk semua peran — setiap orang harus bisa mengganti kata sandi dan emailnya sendiri.</p>
         <p><b class="lk">TERKUNCI ·</b> <b>Kelola Pengguna dan Tema Situs terkunci mati</b> untuk non-admin. Ini bukan pilihan tampilan: kebijakan basis data menolak perubahannya dari peran selain admin, jadi menyalakannya hanya akan menghasilkan menu yang gagal menyimpan.</p>
         <p style="margin-top:12px;">Catatan: di tab <b>Berkas &amp; Unggahan</b>, kotak <b>Pengaturan Google Drive</b> tetap hanya terlihat admin walaupun peran lain diberi akses ke tab itu. Yang mereka dapatkan adalah area unggah dan Pustaka Berkas.</p>
+      </div>
+
+      <div class="form-box" style="margin-top:26px;">
+        <label style="margin-bottom:6px;">Admin Super</label>
+        <p class="hint" style="margin-top:0;">Satu admin yang berwenang meninjau <b>Permohonan Akun</b> dan menerima pemberitahuan emailnya. Admin lain tetap memegang seluruh wewenang lainnya.</p>
+        <div class="wajib-box">
+          <b>Tidak boleh kosong.</b> Bila akun Admin Super dihapus, portal otomatis menunjuk admin terlama sebagai penggantinya — supaya permohonan tidak pernah menumpuk tanpa penjaga.
+        </div>
+        <div id="super_msg"></div>
+        <div class="form-grid">
+          <div>
+            <label>Pilih Admin Super</label>
+            <select id="superPilih"></select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary" onclick="simpanSuperAdmin()">Simpan Admin Super</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-box" style="margin-top:22px;">
+        <label style="margin-bottom:6px;">Email Pemberitahuan</label>
+        <p class="hint" style="margin-top:0;">Identitas pengirim email permohonan. Alamat ini harus sudah diverifikasi sebagai <b>sender</b> di Brevo, jika tidak emailnya ditolak.</p>
+        <div id="mailcfg_msg"></div>
+        <div class="form-grid">
+          <div><label>Nama pengirim</label><input type="text" id="mc_nama" placeholder="Portal Manajemen Aset PLN"></div>
+          <div><label>Alamat pengirim</label><input type="text" id="mc_alamat" placeholder="nama.anda@gmail.com"></div>
+        </div>
+        <p class="hint">Alamat panel untuk tombol di email disimpan otomatis dari halaman ini: <span style="font-family:var(--font-mono);" id="mc_url">—</span></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="simpanEmailCfg()">Simpan Pengaturan Email</button>
+        </div>
       </div>
     </div>
 
@@ -707,14 +785,269 @@ async function loadProfileAndShowApp(user){
   if (bolehTab('berkas')){ await loadDriveConfig(); await loadAssets(); }
   if (bolehTab('beranda')){ await loadHero(); }
   await loadPanduan();
+  await loadSuperAdmin();
+  if (isSuperAdmin()) loadPermohonan();
   if (isAdmin()){
     loadUsers();
     renderAkses();
     renderPanduanAdmin();
+    loadEmailCfg();
     themeState = await window.loadTheme(supabaseClient);
     renderThemeEditor();
   }
 }
+
+/* =========================================================
+   PERMOHONAN AKUN — hanya Admin Super
+   ========================================================= */
+let SUPER_ID = null;
+let PERMOHONAN = [];
+
+const PERAN_LABEL = { viewer:'Viewer', supporter:'Supporter', kontributor:'Kontributor', admin:'Admin' };
+
+function isSuperAdmin(){
+  return !!(currentProfile && SUPER_ID && currentProfile.id === SUPER_ID);
+}
+
+async function loadSuperAdmin(){
+  try{
+    const { data } = await supabaseClient.rpc('super_admin_id');
+    SUPER_ID = data || null;
+  } catch(e){ SUPER_ID = null; }
+  const btn = document.getElementById('tabPermohonanBtn');
+  if (btn) btn.style.display = isSuperAdmin() ? 'block' : 'none';
+}
+
+function tglSingkat(iso){
+  if (!iso) return '—';
+  try{
+    return new Date(iso).toLocaleDateString('id-ID',
+      { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  } catch(e){ return iso.slice(0,10); }
+}
+
+function renderSuperPilih(){
+  const sel = document.getElementById('superPilih');
+  if (!sel || !Array.isArray(USERS)) return;
+  const admins = USERS.filter(u => u.role === 'admin');
+  sel.innerHTML = admins.length
+    ? admins.map(u => '<option value="' + u.id + '"' +
+        (u.id === SUPER_ID ? ' selected' : '') + '>' +
+        esc(u.username || u.email) + (u.id === SUPER_ID ? ' — sekarang' : '') + '</option>').join('')
+    : '<option value="">Belum ada admin lain</option>';
+}
+
+async function loadEmailCfg(){
+  try{
+    const { data } = await supabaseClient.from('site_settings').select('key,value')
+      .in('key', ['email_pengirim_nama','email_pengirim_alamat']);
+    (data || []).forEach(r => {
+      if (r.key === 'email_pengirim_nama')   document.getElementById('mc_nama').value = r.value || '';
+      if (r.key === 'email_pengirim_alamat') document.getElementById('mc_alamat').value = r.value || '';
+    });
+  } catch(e){}
+  const u = document.getElementById('mc_url');
+  if (u) u.textContent = location.origin + location.pathname;
+}
+
+window.simpanEmailCfg = async function(){
+  const nama   = document.getElementById('mc_nama').value.trim() || 'Portal Manajemen Aset PLN';
+  const alamat = document.getElementById('mc_alamat').value.trim();
+  if (alamat && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alamat)){
+    msgBox('mailcfg_msg','Alamat pengirim tidak berbentuk email yang sah.','error'); return;
+  }
+  const { error } = await supabaseClient.from('site_settings').upsert([
+    { key:'email_pengirim_nama',   value: nama },
+    { key:'email_pengirim_alamat', value: alamat },
+    { key:'portal_admin_url',      value: location.origin + location.pathname }
+  ], { onConflict:'key' });
+  if (error){ msgBox('mailcfg_msg', error.message, 'error'); return; }
+  msgBox('mailcfg_msg','Pengaturan email tersimpan.','ok');
+};
+
+window.simpanSuperAdmin = async function(){
+  const sel = document.getElementById('superPilih');
+  const id = sel && sel.value;
+  if (!id){ msgBox('super_msg','Tidak ada admin yang dapat dipilih.','error'); return; }
+  const { error } = await supabaseClient.from('site_settings')
+    .upsert({ key:'super_admin_id', value:id }, { onConflict:'key' });
+  if (error){ msgBox('super_msg', error.message, 'error'); return; }
+  await loadSuperAdmin();
+  renderSuperPilih();
+  msgBox('super_msg', isSuperAdmin()
+    ? 'Admin Super tersimpan. Anda tetap memegang peran ini.'
+    : 'Admin Super dipindahkan. Tab Permohonan Akun kini hilang dari panel Anda dan muncul di panel admin tersebut.', 'ok');
+  if (!isSuperAdmin()){
+    const prm = document.getElementById('tabPermohonanBtn');
+    if (prm) prm.style.display = 'none';
+  }
+};
+
+window.loadPermohonan = async function(){
+  if (!isSuperAdmin()) return;
+  const { data, error } = await supabaseClient.from('access_requests')
+    .select('*').order('created_at', { ascending:false });
+  if (error){ msgBox('perm_msg', error.message, 'error'); return; }
+  PERMOHONAN = data || [];
+  renderPermohonan();
+};
+
+function renderPermohonan(){
+  const menunggu = PERMOHONAN.filter(r => r.status === 'menunggu');
+  const riwayat  = PERMOHONAN.filter(r => r.status !== 'menunggu');
+
+  const lenc = document.getElementById('lencanaPermohonan');
+  if (lenc){
+    lenc.textContent = menunggu.length;
+    lenc.style.display = menunggu.length ? 'inline-block' : 'none';
+  }
+
+  const kosong = document.getElementById('permKosong');
+  if (kosong) kosong.style.display = menunggu.length ? 'none' : 'block';
+
+  const list = document.getElementById('permList');
+  if (list) list.innerHTML = menunggu.map(kartuPermohonan).join('');
+
+  const riw = document.getElementById('permRiwayat');
+  if (riw){
+    riw.innerHTML = riwayat.length
+      ? '<table style="margin-top:10px;"><thead><tr><th>Nama</th><th>Email</th><th>Keputusan</th><th>Peran</th><th>Tanggal</th></tr></thead><tbody>' +
+        riwayat.map(r => '<tr><td>' + esc(r.nama) + '</td><td>' + esc(r.email) + '</td>' +
+          '<td>' + (r.status === 'disetujui'
+              ? '<span class="perm-flag flag-ok">disetujui</span>'
+              : '<span class="perm-flag flag-no">ditolak</span>') +
+          (r.email_terkirim ? '' : ' <span class="perm-flag flag-no">email gagal</span>') + '</td>' +
+          '<td>' + esc(PERAN_LABEL[r.peran_diputus] || '—') + '</td>' +
+          '<td>' + tglSingkat(r.diputus_pada) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="hint" style="margin:8px 0 0;">Belum ada.</p>';
+  }
+}
+
+function kartuPermohonan(r){
+  const opsi = ['viewer','supporter','kontributor','admin'].map(v =>
+    '<option value="' + v + '"' + (v === r.peran_diminta ? ' selected' : '') + '>' +
+    PERAN_LABEL[v] + '</option>').join('');
+  const flagG = r.email_google_dikonfirmasi
+    ? '<span class="perm-flag flag-ok">Akun Google dinyatakan</span>'
+    : '<span class="perm-flag flag-no">belum dinyatakan</span>';
+  const baris = (k, v) => v
+    ? '<div><span class="k">' + k + '</span><span class="v">' + esc(v) + '</span></div>' : '';
+
+  return '<div class="perm" id="perm-' + r.id + '">' +
+    '<div class="perm-head"><b>' + esc(r.nama) + '</b>' +
+      '<span class="em">' + esc(r.email) + '</span>' + flagG +
+      '<span class="tgl">' + tglSingkat(r.created_at) + '</span></div>' +
+    '<div class="perm-grid">' +
+      baris('Unit kerja', r.unit_kerja) +
+      baris('Jabatan', r.jabatan) +
+      baris('Telepon', r.telepon) +
+      baris('Narahubung', r.narahubung) +
+      '<div><span class="k">Diminta</span><span class="v">' + esc(PERAN_LABEL[r.peran_diminta] || r.peran_diminta) + '</span></div>' +
+    '</div>' +
+    '<div class="perm-why"><b>Keperluan:</b> ' + esc(r.keperluan) + '</div>' +
+    '<div class="perm-act">' +
+      '<label style="font-size:12.5px; margin:0;">Beri hak akses</label>' +
+      '<select id="pr-' + r.id + '">' + opsi + '</select>' +
+      '<div class="sp"></div>' +
+      '<button class="btn btn-secondary" onclick="putusPermohonan(\'' + r.id + '\',\'ditolak\')">Tolak</button>' +
+      '<button class="btn btn-primary" onclick="putusPermohonan(\'' + r.id + '\',\'disetujui\')">Setujui</button>' +
+    '</div></div>';
+}
+
+/* Kata sandi acak: pemohon tidak pernah memakainya — ia memasang
+   sandinya sendiri lewat tautan yang dikirim Supabase. */
+function sandiAcak(){
+  const a = new Uint8Array(18);
+  crypto.getRandomValues(a);
+  return 'Aa1!' + Array.from(a, b => b.toString(36)).join('').slice(0, 20);
+}
+
+function namaUserDari(email, nama){
+  const dasar = String(nama || '').trim().split(/\s+/).slice(0,2).join(' ');
+  return dasar || String(email || '').split('@')[0];
+}
+
+window.putusPermohonan = async function(id, keputusan){
+  const r = PERMOHONAN.find(x => x.id === id);
+  if (!r) return;
+  const peran = document.getElementById('pr-' + id).value;
+
+  let catatan = null;
+  if (keputusan === 'ditolak'){
+    catatan = prompt('Alasan penolakan (boleh dikosongkan, akan disertakan di email pemohon):', '');
+    if (catatan === null) return;
+    catatan = catatan.trim() || null;
+  } else {
+    if (!confirm('Setujui ' + r.nama + ' sebagai ' + PERAN_LABEL[peran] + '?\n\nAkun akan dibuat dan pemohon menerima email untuk memasang kata sandinya sendiri.')) return;
+  }
+
+  const kartu = document.getElementById('perm-' + id);
+  if (kartu) kartu.style.opacity = '0.55';
+  msgBox('perm_msg', 'Memproses…', 'ok');
+
+  try{
+    if (keputusan === 'disetujui'){
+      const helper = window.supabase.createClient(
+        String(window.SUPABASE_URL || '').replace(/\/+$/, ''), window.SUPABASE_ANON_KEY, {
+        auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false,
+               storageKey:'sb-helper-permohonan' }
+      });
+      const username = namaUserDari(r.email, r.nama);
+      const { data: baru, error: errBuat } = await helper.auth.signUp({
+        email: r.email, password: sandiAcak(), options:{ data:{ username } }
+      });
+      if (errBuat){
+        const m = String(errBuat.message || '').toLowerCase();
+        if (!(m.includes('already registered') || m.includes('already been registered'))) throw errBuat;
+      }
+      if (baru && baru.user){
+        const { error: errProf } = await supabaseClient.from('profiles')
+          .update({ username, role: peran }).eq('id', baru.user.id);
+        if (errProf) throw errProf;
+      }
+      try { await helper.auth.signOut(); } catch(e){}
+      /* Tautan pemasangan kata sandi dikirim Supabase sendiri. */
+      try { await supabaseClient.auth.resetPasswordForEmail(r.email,
+              { redirectTo: location.origin + location.pathname }); } catch(e){}
+    }
+
+    const { error: errUp } = await supabaseClient.from('access_requests').update({
+      status: keputusan,
+      peran_diputus: keputusan === 'disetujui' ? peran : null,
+      catatan_admin: catatan,
+      diputus_oleh: currentProfile.id,
+      diputus_pada: new Date().toISOString()
+    }).eq('id', id);
+    if (errUp) throw errUp;
+
+    let terkirim = false;
+    try{
+      const { error: errMail } = await supabaseClient.functions.invoke('kirim-email', {
+        body: { jenis: keputusan, id }
+      });
+      terkirim = !errMail;
+    } catch(e){ terkirim = false; }
+
+    if (terkirim){
+      await supabaseClient.from('access_requests').update({ email_terkirim:true }).eq('id', id);
+    }
+
+    msgBox('perm_msg', keputusan === 'disetujui'
+      ? 'Permohonan ' + r.nama + ' disetujui sebagai ' + PERAN_LABEL[peran] + '. ' +
+        (terkirim ? 'Email pemberitahuan terkirim.'
+                  : 'Email pemberitahuan GAGAL terkirim — pemohon tetap menerima tautan kata sandi dari sistem, tapi sebaiknya Anda kabari langsung.')
+      : 'Permohonan ' + r.nama + ' ditolak. ' +
+        (terkirim ? 'Email pemberitahuan terkirim.' : 'Email pemberitahuan gagal terkirim.'),
+      terkirim ? 'ok' : 'error');
+
+    await loadPermohonan();
+    if (isAdmin()) loadUsers();
+  } catch(err){
+    if (kartu) kartu.style.opacity = '1';
+    msgBox('perm_msg', 'Gagal memproses: ' + (err.message || 'kesalahan tidak diketahui'), 'error');
+  }
+};
 
 /* =========================================================
    MATRIKS HAK AKSES
@@ -793,6 +1126,8 @@ function terapkanAkses(){
   });
   const aks = document.getElementById('tabAksesBtn');
   if (aks) aks.style.display = isAdmin() ? 'block' : 'none';
+  const prm = document.getElementById('tabPermohonanBtn');
+  if (prm) prm.style.display = isSuperAdmin() ? 'block' : 'none';
   /* Pengaturan Google Drive tetap admin-only walau tab Berkas terbuka. */
   const cfg = document.getElementById('driveConfigBox');
   if (cfg) cfg.style.display = isAdmin() ? '' : 'none';
@@ -855,8 +1190,8 @@ async function refreshAll(){
 }
 
 /* ================= TAB ================= */
-const PANELS = { perikop:'panelPerikop', halaman:'panelHalaman', video:'panelVideo', dokumen:'panelDokumen', pengguna:'panelPengguna', tema:'panelTema', beranda:'panelBeranda', berkas:'panelBerkas', akses:'panelAkses', akun:'panelAkun' };
-const TITLES = { perikop:'Konten Perikop', halaman:'Konten Halaman', video:'Video & Playlist', dokumen:'Dokumen Referensi', pengguna:'Kelola Pengguna', tema:'Tema Situs', beranda:'Tampilan Beranda', berkas:'Berkas & Unggahan', akses:'Hak Akses', akun:'Akun Saya' };
+const PANELS = { perikop:'panelPerikop', halaman:'panelHalaman', video:'panelVideo', dokumen:'panelDokumen', pengguna:'panelPengguna', tema:'panelTema', beranda:'panelBeranda', berkas:'panelBerkas', permohonan:'panelPermohonan', akses:'panelAkses', akun:'panelAkun' };
+const TITLES = { perikop:'Konten Perikop', halaman:'Konten Halaman', video:'Video & Playlist', dokumen:'Dokumen Referensi', pengguna:'Kelola Pengguna', tema:'Tema Situs', beranda:'Tampilan Beranda', berkas:'Berkas & Unggahan', permohonan:'Permohonan Akun', akses:'Hak Akses', akun:'Akun Saya' };
 document.querySelectorAll('.tabbtn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tabbtn').forEach(b => b.classList.remove('active'));
@@ -1533,6 +1868,7 @@ async function loadUsers(){
   const body = document.getElementById('usersTableBody');
   if (error || !data){ body.innerHTML = '<tr><td colspan="5">Gagal memuat pengguna.</td></tr>'; return; }
   USERS = data;
+  renderSuperPilih();
   body.innerHTML = data.map(u => {
     const self = currentProfile && u.id === currentProfile.id;
     return `<tr>
