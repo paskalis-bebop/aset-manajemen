@@ -80,6 +80,64 @@
   .side-foot a{color:var(--brass-bright); font-size:12px; text-decoration:none;}
   .side-foot a:hover{text-decoration:underline;}
 
+  /* ---- tombol Buka Situs Publik: berkedip terang-gelap ----
+     Warnanya berpindah mendadak, bukan memudar perlahan, supaya huruf dan
+     latarnya selalu berlawanan penuh. Kalau dibuat memudar, di tengah
+     peralihan keduanya bertemu di warna abu dan tulisannya hilang terbaca.
+     Satu siklus 2,4 detik (0,4 Hz) — jauh di bawah ambang yang memicu
+     keluhan fotosensitif, dan berhenti total bila pengguna menyetel
+     sistemnya untuk mengurangi animasi. */
+  .side-foot a.tombol-publik{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    padding:12px 14px; border-radius:7px; border:2px solid var(--brass-bright);
+    font-size:13.5px; font-weight:700; letter-spacing:0.01em; text-align:center;
+    background:var(--navy-deep); color:#fff;
+    animation:kedipPublik 2.4s infinite;
+  }
+  .side-foot a.tombol-publik:hover{text-decoration:none; animation-play-state:paused;
+    background:var(--brass-bright); color:var(--navy-deep); border-color:var(--brass-bright);}
+  .side-foot a.tombol-publik .tp-panah{font-size:15px; line-height:1;}
+  @keyframes kedipPublik{
+    0%,   49.9%{ background:var(--navy-deep);    color:#FFFFFF;        border-color:var(--brass-bright); }
+    50%,  100% { background:var(--brass-bright); color:var(--navy-deep); border-color:var(--brass-bright); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .side-foot a.tombol-publik{animation:none; background:var(--brass-bright); color:var(--navy-deep);}
+  }
+
+  /* ---- harmonika pada Akun Saya ---- */
+  .harmo{border:1px solid var(--line-soft); border-radius:8px; background:var(--surface);
+    margin-bottom:14px; overflow:hidden;}
+  .harmo > summary{list-style:none; cursor:pointer; padding:15px 18px; display:flex;
+    align-items:center; gap:11px; font-weight:700; font-size:14px; color:var(--ink);
+    user-select:none;}
+  .harmo > summary::-webkit-details-marker{display:none;}
+  .harmo > summary:hover{background:var(--tint-slate);}
+  .harmo > summary .hm-tanda{margin-left:auto; font-size:17px; color:var(--slate);
+    transition:transform .18s ease; line-height:1;}
+  .harmo[open] > summary .hm-tanda{transform:rotate(45deg);}
+  .harmo[open] > summary{border-bottom:1px solid var(--line-soft);}
+  .harmo .hm-sub{font-weight:400; font-size:12.5px; color:var(--slate);}
+  .harmo-isi{padding:17px 18px 19px;}
+  .harmo-isi .form-actions{margin-bottom:0;}
+  /* Isi harmonika dulunya berada di dalam .form-box, jadi gaya isian form
+     yang menempel pada kelas itu perlu diberlakukan kembali di sini —
+     terutama lebar penuh, yang membuat label berdiri di baris sendiri. */
+  .harmo-isi input[type=text], .harmo-isi input[type=password],
+  .harmo-isi textarea, .harmo-isi select{
+    width:100%; padding:10px 12px; border:1px solid var(--line-ink); border-radius:4px;
+    font-size:13.5px; margin-bottom:14px; background:var(--surface);}
+  .harmo-isi textarea{resize:vertical; min-height:70px; line-height:1.6;}
+  .harmo-isi > label{display:block; font-size:11px; font-family:var(--font-mono);
+    letter-spacing:0.04em; color:var(--slate); margin-bottom:6px; text-transform:uppercase;}
+
+  /* ---- tabel kewenangan ---- */
+  .kwn td:first-child{font-weight:600; color:var(--ink);}
+  .kwn .ya{color:var(--ledger-green); font-weight:700; white-space:nowrap;}
+  .kwn .tidak{color:var(--slate); white-space:nowrap;}
+  .kwn tr.mati td{opacity:.62;}
+  .kwn td:last-child{font-size:12.5px; color:var(--slate); line-height:1.55;}
+
   .topbar{display:flex; align-items:center; justify-content:space-between; padding:20px 40px; border-bottom:1px solid var(--hairline); position:sticky; top:0; background:var(--parchment); z-index:20; gap:14px; flex-wrap:wrap;}
   .topbar h2{font-family:var(--font-display); font-size:19px; margin:0; font-weight:600;}
   .whoami{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--slate);
@@ -436,7 +494,11 @@
     <button class="tabbtn" data-tab="permohonan" id="tabPermohonanBtn" style="display:none;">Permohonan Akun <span class="lencana" id="lencanaPermohonan" style="display:none;">0</span></button>
     <button class="tabbtn" data-tab="akses" id="tabAksesBtn" style="display:none;">Hak Akses</button>
     <button class="tabbtn" data-tab="akun">Akun Saya</button>
-    <div class="side-foot"><a href="./index.html" target="_blank">↗ Buka situs publik</a></div>
+    <div class="side-foot">
+      <a class="tombol-publik" href="./index.html" target="_blank" rel="noopener">
+        <span class="tp-panah">&#8599;</span> Buka Situs Publik
+      </a>
+    </div>
   </aside>
 
   <main>
@@ -692,7 +754,17 @@
       </div>
 
       <div class="form-box">
-        <label style="margin-bottom:10px;">Ganti Kata Sandi</label>
+        <label style="margin-bottom:4px;">Kewenangan Anda</label>
+        <p class="hint" style="margin-top:0;">Daftar ini mengikuti pengaturan Hak Akses yang berlaku
+        untuk peran Anda. Keterangan lengkapnya ada di buku panduan — tombol <b>Panduan</b> di bilah atas.</p>
+        <table class="kwn"><thead><tr>
+          <th width="26%">Menu</th><th width="16%">Untuk Anda</th><th>Yang dapat Anda lakukan</th>
+        </tr></thead><tbody id="kwnBody"></tbody></table>
+      </div>
+
+      <details class="harmo">
+        <summary>Ganti Kata Sandi <span class="hm-sub">&mdash; ubah sandi masuk Anda</span><span class="hm-tanda">+</span></summary>
+        <div class="harmo-isi">
         <div class="form-grid">
           <div class="full"><label>Kata sandi saat ini</label><input type="password" id="pw_current" autocomplete="current-password"></div>
           <div><label>Kata sandi baru</label><input type="password" id="pw_new" autocomplete="new-password" placeholder="minimal 6 karakter"></div>
@@ -702,10 +774,12 @@
         <div class="form-actions">
           <button class="btn btn-primary" id="pw_save" onclick="changeOwnPassword()">Simpan Kata Sandi</button>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="form-box">
-        <label style="margin-bottom:10px;">Ganti Email</label>
+      <details class="harmo">
+        <summary>Ganti Email <span class="hm-sub">&mdash; pindah ke alamat Google lain</span><span class="hm-tanda">+</span></summary>
+        <div class="harmo-isi">
         <div class="wajib-box">
           <b>Gunakan Akun Google.</b> Email sekarang: <b id="em_current">—</b><br>
           Alamat <b>@gmail.com</b> langsung diterima. Alamat lain hanya dapat disimpan setelah Anda memastikan alamat itu sudah terdaftar sebagai Akun Google — karena alamat inilah yang akan dikenali rekan kerja, dan karena mengunggah berkas ke Google Drive mensyaratkan Akun Google.
@@ -725,10 +799,12 @@
         <div class="form-actions">
           <button class="btn btn-primary" id="em_save" onclick="changeOwnEmail()">Kirim Permintaan Ganti Email</button>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="form-box" id="izinBox" style="display:none;">
-        <label style="margin-bottom:10px;">Izin Google untuk Mengunggah</label>
+      <details class="harmo" id="izinBox" style="display:none;">
+        <summary>Izin Google untuk Mengunggah <span class="hm-sub">&mdash; wajib sekali di awal</span><span class="hm-tanda">+</span></summary>
+        <div class="harmo-isi">
         <div class="wajib-box">
           <b>⚠ WAJIB sekali di awal.</b> Sebelum dapat mengunggah berkas, Anda harus memberi izin kepada portal satu kali.
           Tekan tombol di bawah, lalu di jendela Google: pilih akun → kalau muncul layar
@@ -741,7 +817,8 @@
         <div class="form-actions">
           <button class="btn btn-primary" onclick="testDriveAuthAkun()">Uji &amp; Beri Izin Google</button>
         </div>
-      </div>
+        </div>
+      </details>
     </div>
 
     <!-- ===== TEMA ===== -->
@@ -1075,9 +1152,11 @@ window.putusPermohonan = async function(id, keputusan){
         if (errProf) throw errProf;
       }
       try { await helper.auth.signOut(); } catch(e){}
-      /* Tautan pemasangan kata sandi dikirim Supabase sendiri. */
-      try { await supabaseClient.auth.resetPasswordForEmail(r.email,
-              { redirectTo: location.origin + location.pathname }); } catch(e){}
+      /* Tautan pemasangan kata sandi TIDAK diminta dari Supabase di sini.
+         Edge Function yang membuatnya, lalu menyisipkannya ke dalam email
+         persetujuan berbahasa Indonesia — supaya pemohon menerima satu email
+         saja, bukan dua, dan tidak ada yang berbahasa Inggris dari alamat
+         noreply@mail.app.supabase.io yang membingungkan penerima awam. */
     }
 
     const { error: errUp } = await supabaseClient.from('access_requests').update({
@@ -1103,8 +1182,8 @@ window.putusPermohonan = async function(id, keputusan){
 
     msgBox('perm_msg', keputusan === 'disetujui'
       ? 'Permohonan ' + r.nama + ' disetujui sebagai ' + PERAN_LABEL[peran] + '. ' +
-        (terkirim ? 'Email pemberitahuan terkirim.'
-                  : 'Email pemberitahuan GAGAL terkirim — pemohon tetap menerima tautan kata sandi dari sistem, tapi sebaiknya Anda kabari langsung.')
+        (terkirim ? 'Email berisi tautan kata sandi sudah terkirim ke ' + r.email + '.'
+                  : 'PERHATIAN: email GAGAL terkirim, sehingga pemohon belum menerima tautan kata sandi apa pun. Akunnya sudah dibuat. Buka tab Kelola Pengguna lalu klik "Kirim reset sandi" pada baris ' + r.email + ' untuk mengirimkannya.')
       : 'Permohonan ' + r.nama + ' ditolak. ' +
         (terkirim ? 'Email pemberitahuan terkirim.' : 'Email pemberitahuan gagal terkirim.'),
       terkirim ? 'ok' : 'error');
@@ -2513,6 +2592,45 @@ window.copyAssetLink = async function(fileId, btn){
 };
 
 /* ================= AKUN SAYA ================= */
+
+/* Keterangan apa yang sebenarnya dapat dilakukan di tiap menu. Ditulis dalam
+   kalimat kerja, bukan nama menu, supaya pengguna baru langsung paham. */
+const KWN_URAIAN = {
+  perikop:  'Menyusun dan menyunting perikop materi yang tampil di halaman utama.',
+  halaman:  'Menyusun halaman rincian yang tertaut dari sebuah perikop.',
+  video:    'Menambah video dan menata playlist yang tampil di portal.',
+  dokumen:  'Mengunggah dan menata dokumen referensi yang dapat diunduh pembaca.',
+  pengguna: 'Membuat akun baru, mengubah peran orang lain, dan mengunggah buku panduan.',
+  tema:     'Mengubah warna dan tampilan seluruh situs.',
+  beranda:  'Mengubah judul, teks pembuka, dan susunan bagian pada halaman depan.',
+  berkas:   'Mengunggah berkas ke Google Drive dan menelusuri pustaka berkas.',
+  akun:     'Mengganti kata sandi dan alamat email Anda sendiri.'
+};
+
+function renderKewenangan(){
+  const tb = document.getElementById('kwnBody');
+  if (!tb || !currentProfile) return;
+  const peran = currentProfile.role;
+
+  tb.innerHTML = MENU_AKSES.map(([kunci, label]) => {
+    const boleh = bolehTab(kunci);
+    const nama  = label.replace(/<br>/g, ' ').replace(/&amp;/g, '&');
+    const tanda = boleh
+      ? '<span class="ya">&#10003; Ya</span>'
+      : '<span class="tidak">&mdash; Tidak</span>';
+    const uraian = boleh
+      ? KWN_URAIAN[kunci]
+      : 'Tidak tersedia untuk peran ' + (PERAN_LABEL[peran] || peran) + '.';
+    return '<tr' + (boleh ? '' : ' class="mati"') + '><td>' + esc(nama) + '</td>' +
+           '<td>' + tanda + '</td><td>' + uraian + '</td></tr>';
+  }).join('');
+
+  /* Baris penutup: yang dapat dilakukan setiap orang, dengan atau tanpa akun. */
+  tb.innerHTML += '<tr><td>Membaca materi</td><td><span class="ya">&#10003; Ya</span></td>' +
+    '<td>Seluruh perikop, video, dan dokumen di situs publik terbuka untuk siapa saja &mdash; ' +
+    'bahkan tanpa akun sekalipun.</td></tr>';
+}
+
 function fillAccountInfo(){
   if (!currentProfile) return;
   document.getElementById('acctUsername').textContent = currentProfile.username || '—';
@@ -2524,6 +2642,7 @@ function fillAccountInfo(){
   /* Kotak izin Google hanya berguna bagi yang boleh mengunggah. */
   const izin = document.getElementById('izinBox');
   if (izin) izin.style.display = canEdit() ? '' : 'none';
+  renderKewenangan();
   const em = document.getElementById('em_new');
   if (em && !em.dataset.bound){
     em.dataset.bound = '1';
