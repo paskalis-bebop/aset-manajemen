@@ -287,7 +287,20 @@ $('form').addEventListener('submit', async (ev) => {
   const btn = $('kirimBtn');
   btn.disabled = true; btn.textContent = 'Mengirim…';
 
+  /* Nomor permohonan dibuat di sisi pemohon, bukan diminta kembali dari
+     basis data. Sebabnya: meminta baris itu kembali (RETURNING) menuntut
+     izin BACA, padahal tabel permohonan sengaja hanya boleh dibaca Admin
+     Super. Tanpa ini, PostgreSQL menolak dengan pesan
+     "new row violates row-level security policy". */
+  const idBaru = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+
   const baris = {
+    id: idBaru,
     nama, email,
     email_google_dikonfirmasi: gmail(email) ? true : $('f_konfirm').checked,
     peran_diminta: $('f_peran').value,
@@ -298,8 +311,8 @@ $('form').addEventListener('submit', async (ev) => {
     narahubung: $('f_narahubung').value.trim() || null
   };
 
-  const { data, error } = await supabaseClient
-    .from('access_requests').insert(baris).select('id').single();
+  const { error } = await supabaseClient
+    .from('access_requests').insert(baris);
 
   if (error){
     btn.disabled = false; btn.textContent = 'Kirim Permohonan';
@@ -315,7 +328,7 @@ $('form').addEventListener('submit', async (ev) => {
      permohonan — datanya sudah aman tersimpan, dan tetap muncul di panel. */
   try{
     await supabaseClient.functions.invoke('kirim-email', {
-      body: { jenis: 'permohonan_baru', id: data.id }
+      body: { jenis: 'permohonan_baru', id: idBaru }
     });
   } catch(e){ console.warn('Pemberitahuan email tidak terkirim.', e); }
 
