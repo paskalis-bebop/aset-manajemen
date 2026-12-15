@@ -1124,7 +1124,23 @@ window.putusPermohonan = async function(id, keputusan){
     if (catatan === null) return;
     catatan = catatan.trim() || null;
   } else {
-    if (!confirm('Setujui ' + r.nama + ' sebagai ' + PERAN_LABEL[peran] + '?\n\nAkun akan dibuat dan pemohon menerima email untuk memasang kata sandinya sendiri.')) return;
+    /* Beri tahu lebih dulu bila alamat ini sudah punya akun, supaya Admin
+       tidak mengira sedang membuat orang baru padahal sedang mengubah
+       peran orang yang sudah ada. */
+    let sudahAda = null;
+    try{
+      const { data } = await supabaseClient.from('profiles')
+        .select('role').eq('email', String(r.email||'').trim().toLowerCase()).maybeSingle();
+      sudahAda = data;
+    } catch(e){}
+    const pesan = sudahAda
+      ? 'Alamat ' + r.email + ' SUDAH punya akun, perannya sekarang ' +
+        (PERAN_LABEL[sudahAda.role] || sudahAda.role) + '.\n\n' +
+        'Lanjutkan? Perannya akan diubah menjadi ' + PERAN_LABEL[peran] +
+        ', dan pemohon menerima email berisi tautan untuk memasang ulang kata sandinya.'
+      : 'Setujui ' + r.nama + ' sebagai ' + PERAN_LABEL[peran] +
+        '?\n\nAkun akan dibuat dan pemohon menerima email untuk memasang kata sandinya sendiri.';
+    if (!confirm(pesan)) return;
   }
 
   const kartu = document.getElementById('perm-' + id);
@@ -1139,18 +1155,36 @@ window.putusPermohonan = async function(id, keputusan){
                storageKey:'sb-helper-permohonan' }
       });
       const username = namaUserDari(r.email, r.nama);
-      const { data: baru, error: errBuat } = await helper.auth.signUp({
+      const emailKecil = String(r.email || '').trim().toLowerCase();
+
+      const { error: errBuat } = await helper.auth.signUp({
         email: r.email, password: sandiAcak(), options:{ data:{ username } }
       });
       if (errBuat){
         const m = String(errBuat.message || '').toLowerCase();
         if (!(m.includes('already registered') || m.includes('already been registered'))) throw errBuat;
       }
-      if (baru && baru.user){
-        const { error: errProf } = await supabaseClient.from('profiles')
-          .update({ username, role: peran }).eq('id', baru.user.id);
-        if (errProf) throw errProf;
+
+      /* Peran ditetapkan berdasarkan ALAMAT EMAIL, bukan id yang dikembalikan
+         signUp. Untuk alamat yang sudah terdaftar, Supabase sengaja
+         mengembalikan data pengguna samaran dengan id acak — supaya penyerang
+         tidak dapat menebak siapa saja yang sudah punya akun. Memakai id itu
+         membuat pembaruan peran mengenai nol baris, tanpa error, sehingga
+         pemohon menerima email "disetujui sebagai Kontributor" padahal
+         perannya tidak berubah sama sekali. */
+      const { data: profLama, error: errCari } = await supabaseClient.from('profiles')
+        .select('id,username,role').eq('email', emailKecil).maybeSingle();
+      if (errCari) throw errCari;
+      if (!profLama){
+        throw new Error('Akun untuk ' + r.email + ' belum terbentuk di tabel profiles. ' +
+          'Tunggu beberapa detik lalu ulangi, atau tetapkan perannya manual lewat Kelola Pengguna.');
       }
+      const tambalan = { role: peran };
+      /* Nama yang sudah diatur sendiri oleh pengguna tidak ditimpa. */
+      if (!profLama.username) tambalan.username = username;
+      const { error: errProf } = await supabaseClient.from('profiles')
+        .update(tambalan).eq('id', profLama.id);
+      if (errProf) throw errProf;
       try { await helper.auth.signOut(); } catch(e){}
       /* Tautan pemasangan kata sandi TIDAK diminta dari Supabase di sini.
          Edge Function yang membuatnya, lalu menyisipkannya ke dalam email
