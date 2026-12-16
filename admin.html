@@ -178,6 +178,19 @@
   .pd-fallback{padding:26px; font-size:14px; line-height:1.7; color:var(--slate);}
   @media (max-width:640px){ .pd-overlay{padding:0;} .pd-box{height:100vh; border-radius:0;} }
 
+  /* ---- ikon mata pada kolom kata sandi ----
+     Pembungkusnya yang memegang jarak bawah, bukan input-nya, supaya
+     tombol dapat dipusatkan terhadap tinggi kotak isian saja. */
+  .mata-bungkus{position:relative; display:block; margin-bottom:14px;}
+  .mata-bungkus > input{margin-bottom:0 !important; padding-right:44px !important;}
+  .mata-btn{position:absolute; top:50%; right:5px; transform:translateY(-50%);
+    width:34px; height:30px; display:flex; align-items:center; justify-content:center;
+    background:none; border:0; padding:0; cursor:pointer; color:var(--slate);
+    border-radius:4px; transition:color .15s, background .15s;}
+  .mata-btn:hover{color:var(--ink); background:var(--tint-slate);}
+  .mata-btn:focus-visible{outline:2px solid var(--brass); outline-offset:1px;}
+  .mata-btn svg{width:19px; height:19px; display:block;}
+
   /* ---- kolom "Terakhir diperbarui" pada tabel panduan ---- */
   #panduanTable td{vertical-align:middle;}
   .pd-waktu{display:block; color:var(--ink); font-size:13px; font-variant-numeric:tabular-nums;}
@@ -568,7 +581,7 @@
       </div>
       <div id="userForm"></div>
       <table>
-        <thead><tr><th>User</th><th>Email</th><th>Hak Akses</th><th>Bergabung</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>User</th><th>Email</th><th>WhatsApp</th><th>Hak Akses</th><th>Bergabung</th><th>Aksi</th></tr></thead>
         <tbody id="usersTableBody"></tbody>
       </table>
 
@@ -734,6 +747,15 @@
         <div class="form-grid">
           <div><label>Nama pengirim</label><input type="text" id="mc_nama" placeholder="Portal Manajemen Aset PLN"></div>
           <div><label>Alamat pengirim</label><input type="text" id="mc_alamat" placeholder="nama.anda@gmail.com"></div>
+          <div class="full"><label>Nomor WhatsApp Admin System</label>
+            <input type="tel" id="mc_wa" maxlength="25" placeholder="0812xxxxxxxx">
+            <p class="hint" style="margin-top:4px;">Nomor ini menjadi tombol <b>Hubungi Admin lewat WhatsApp</b>
+            di email tanda terima dan email penolakan. Boleh ditulis <code>0812…</code> atau <code>+62812…</code> —
+            portal mengubahnya sendiri ke bentuk yang diterima WhatsApp.
+            <b>Pakai nomor dinas</b>: pemohon mana pun dapat melihatnya.
+            Dikosongkan berarti tombolnya tidak ditampilkan.</p>
+            <p class="hint" style="margin-top:4px;">Pratinjau tautan: <span style="font-family:var(--font-mono);" id="mc_wa_pratinjau">&mdash;</span></p>
+          </div>
         </div>
         <p class="hint">Alamat panel untuk tombol di email disimpan otomatis dari halaman ini: <span style="font-family:var(--font-mono);" id="mc_url">—</span></p>
         <div class="form-actions">
@@ -750,6 +772,7 @@
           <div><span>Nama User</span><b id="acctUsername">—</b></div>
           <div><span>Email saat ini</span><b id="acctEmail">—</b></div>
           <div><span>Hak akses</span><b id="acctRole">—</b></div>
+          <div><span>WhatsApp</span><b id="acctWa">—</b></div>
         </div>
       </div>
 
@@ -761,6 +784,22 @@
           <th width="26%">Menu</th><th width="16%">Untuk Anda</th><th>Yang dapat Anda lakukan</th>
         </tr></thead><tbody id="kwnBody"></tbody></table>
       </div>
+
+      <details class="harmo">
+        <summary>Nomor WhatsApp <span class="hm-sub">&mdash; agar Administrator dapat menghubungi Anda</span><span class="hm-tanda">+</span></summary>
+        <div class="harmo-isi">
+          <div id="wa_msg"></div>
+          <p class="hint" style="margin-top:0;">Nomor ini hanya terlihat oleh Administrator portal,
+          dipakai untuk berkoordinasi soal materi atau berkas. Tidak pernah ditampilkan di situs publik.</p>
+          <div class="form-grid">
+            <div><label>Nomor WhatsApp Anda</label>
+              <input type="tel" id="wa_saya" maxlength="25" placeholder="0812xxxxxxxx"></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="simpanWaSaya()">Simpan Nomor</button>
+          </div>
+        </div>
+      </details>
 
       <details class="harmo">
         <summary>Ganti Kata Sandi <span class="hm-sub">&mdash; ubah sandi masuk Anda</span><span class="hm-tanda">+</span></summary>
@@ -982,17 +1021,43 @@ function renderSuperPilih(){
     : '<option value="">Belum ada admin lain</option>';
 }
 
+/* Mengubah nomor apa pun ke bentuk yang diterima wa.me: hanya angka,
+   diawali kode negara. "0812…" dan "+62 812-…" sama-sama jadi "62812…".
+   Mengembalikan string kosong bila panjangnya tidak masuk akal, supaya
+   tombol di email tidak pernah mengarah ke nomor yang salah. */
+function waNormal(teks){
+  let n = String(teks || '').replace(/[^0-9]/g, '');
+  if (!n) return '';
+  if (n.startsWith('0')) n = '62' + n.slice(1);
+  if (n.startsWith('8')) n = '62' + n;
+  return (n.length >= 10 && n.length <= 15) ? n : '';
+}
+
+function pratinjauWa(){
+  const el = document.getElementById('mc_wa_pratinjau');
+  if (!el) return;
+  const n = waNormal(document.getElementById('mc_wa').value);
+  const mentah = document.getElementById('mc_wa').value.trim();
+  if (!mentah){ el.textContent = '— (tombol WhatsApp tidak ditampilkan)'; el.style.color = ''; return; }
+  if (!n){ el.textContent = 'nomor belum sah — periksa jumlah angkanya'; el.style.color = 'var(--rust)'; return; }
+  el.textContent = 'wa.me/' + n; el.style.color = 'var(--ledger-green)';
+}
+
 async function loadEmailCfg(){
   try{
     const { data } = await supabaseClient.from('site_settings').select('key,value')
-      .in('key', ['email_pengirim_nama','email_pengirim_alamat']);
+      .in('key', ['email_pengirim_nama','email_pengirim_alamat','wa_admin']);
     (data || []).forEach(r => {
       if (r.key === 'email_pengirim_nama')   document.getElementById('mc_nama').value = r.value || '';
       if (r.key === 'email_pengirim_alamat') document.getElementById('mc_alamat').value = r.value || '';
+      if (r.key === 'wa_admin')              document.getElementById('mc_wa').value = r.value || '';
     });
   } catch(e){}
   const u = document.getElementById('mc_url');
   if (u) u.textContent = location.origin + location.pathname;
+  const w = document.getElementById('mc_wa');
+  if (w && !w.dataset.siap){ w.dataset.siap = '1'; w.addEventListener('input', pratinjauWa); }
+  pratinjauWa();
 }
 
 window.simpanEmailCfg = async function(){
@@ -1001,13 +1066,21 @@ window.simpanEmailCfg = async function(){
   if (alamat && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alamat)){
     msgBox('mailcfg_msg','Alamat pengirim tidak berbentuk email yang sah.','error'); return;
   }
+  const waMentah = document.getElementById('mc_wa').value.trim();
+  if (waMentah && !waNormal(waMentah)){
+    msgBox('mailcfg_msg','Nomor WhatsApp Admin belum sah. Periksa jumlah angkanya — contoh yang benar: 081910583949.','error');
+    return;
+  }
   const { error } = await supabaseClient.from('site_settings').upsert([
     { key:'email_pengirim_nama',   value: nama },
     { key:'email_pengirim_alamat', value: alamat },
+    { key:'wa_admin',              value: waMentah },
     { key:'portal_admin_url',      value: location.origin + location.pathname }
   ], { onConflict:'key' });
   if (error){ msgBox('mailcfg_msg', error.message, 'error'); return; }
-  msgBox('mailcfg_msg','Pengaturan email tersimpan.','ok');
+  msgBox('mailcfg_msg', waMentah
+    ? 'Pengaturan email tersimpan. Tombol WhatsApp akan mengarah ke wa.me/' + waNormal(waMentah) + '.'
+    : 'Pengaturan email tersimpan. Nomor WhatsApp dikosongkan, jadi tombolnya tidak ditampilkan.', 'ok');
 };
 
 window.simpanSuperAdmin = async function(){
@@ -1173,15 +1246,17 @@ window.putusPermohonan = async function(id, keputusan){
          pemohon menerima email "disetujui sebagai Kontributor" padahal
          perannya tidak berubah sama sekali. */
       const { data: profLama, error: errCari } = await supabaseClient.from('profiles')
-        .select('id,username,role').eq('email', emailKecil).maybeSingle();
+        .select('id,username,role,whatsapp').eq('email', emailKecil).maybeSingle();
       if (errCari) throw errCari;
       if (!profLama){
         throw new Error('Akun untuk ' + r.email + ' belum terbentuk di tabel profiles. ' +
           'Tunggu beberapa detik lalu ulangi, atau tetapkan perannya manual lewat Kelola Pengguna.');
       }
       const tambalan = { role: peran };
-      /* Nama yang sudah diatur sendiri oleh pengguna tidak ditimpa. */
+      /* Nama dan nomor yang sudah diatur sendiri oleh pengguna tidak ditimpa;
+         nomor dari formulir hanya mengisi yang masih kosong. */
       if (!profLama.username) tambalan.username = username;
+      if (!profLama.whatsapp && r.telepon) tambalan.whatsapp = r.telepon;
       const { error: errProf } = await supabaseClient.from('profiles')
         .update(tambalan).eq('id', profLama.id);
       if (errProf) throw errProf;
@@ -2047,7 +2122,7 @@ const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map(r => [r[0], r[1]]));
 async function loadUsers(){
   const { data, error } = await supabaseClient.from('profiles').select('*').order('username', { ascending: true });
   const body = document.getElementById('usersTableBody');
-  if (error || !data){ body.innerHTML = '<tr><td colspan="5">Gagal memuat pengguna.</td></tr>'; return; }
+  if (error || !data){ body.innerHTML = '<tr><td colspan="6">Gagal memuat pengguna.</td></tr>'; return; }
   USERS = data;
   renderSuperPilih();
   body.innerHTML = data.map(u => {
@@ -2055,6 +2130,11 @@ async function loadUsers(){
     return `<tr>
       <td><b>${esc(u.username || '—')}</b>${self ? ' <span class="badge on" style="margin-left:6px;">Anda</span>' : ''}</td>
       <td style="color:var(--slate); font-size:12.5px;">${esc(u.email || '')}</td>
+      <td style="font-size:12.5px;">${u.whatsapp
+          ? `<a href="https://wa.me/${esc(waNormal(u.whatsapp) || '')}" target="_blank" rel="noopener"
+               style="color:var(--ledger-green); font-weight:600; text-decoration:none;"
+               title="Buka chat WhatsApp">${esc(u.whatsapp)}</a>`
+          : '<span style="color:var(--slate);">&mdash;</span>'}</td>
       <td><select class="role-select" ${self ? 'disabled title="Peran akun sendiri tidak dapat diubah dari sini"' : ''} onchange="changeUserRole('${u.id}', this.value)">
         ${ROLE_OPTIONS.map(r => `<option value="${r[0]}" ${u.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}
       </select></td>
@@ -2625,6 +2705,53 @@ window.copyAssetLink = async function(fileId, btn){
   }
 };
 
+/* =========================================================
+   IKON MATA PADA KOLOM KATA SANDI
+   Dipasang otomatis ke setiap input bertipe password, supaya tidak ada
+   kolom yang terlewat dan kolom baru di kemudian hari ikut terlayani.
+   ========================================================= */
+const SVG_MATA_TUTUP =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/>' +
+  '<circle cx="12" cy="12" r="2.6"/></svg>';
+const SVG_MATA_BUKA =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/>' +
+  '<circle cx="12" cy="12" r="2.6"/><line x1="3.5" y1="20.5" x2="20.5" y2="3.5"/></svg>';
+
+function pasangIkonMata(akar){
+  (akar || document).querySelectorAll('input[type=password]').forEach(inp => {
+    if (inp.dataset.mataSiap) return;
+    inp.dataset.mataSiap = '1';
+
+    const bungkus = document.createElement('span');
+    bungkus.className = 'mata-bungkus';
+    inp.parentNode.insertBefore(bungkus, inp);
+    bungkus.appendChild(inp);
+
+    const tbl = document.createElement('button');
+    tbl.type = 'button';
+    tbl.className = 'mata-btn';
+    tbl.innerHTML = SVG_MATA_TUTUP;
+    const judul = t => { tbl.title = t; tbl.setAttribute('aria-label', t); };
+    judul('Tampilkan kata sandi');
+
+    tbl.addEventListener('click', () => {
+      const tampilkan = inp.type === 'password';
+      inp.type = tampilkan ? 'text' : 'password';
+      tbl.innerHTML = tampilkan ? SVG_MATA_BUKA : SVG_MATA_TUTUP;
+      judul(tampilkan ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      /* Kursor dikembalikan ke ujung teks supaya pengetikan dapat
+         dilanjutkan tanpa mengklik ulang kolomnya. */
+      try { const n = inp.value.length; inp.focus(); inp.setSelectionRange(n, n); }
+      catch(e){ inp.focus(); }
+    });
+    bungkus.appendChild(tbl);
+  });
+}
+
 /* ================= AKUN SAYA ================= */
 
 /* Keterangan apa yang sebenarnya dapat dilakukan di tiap menu. Ditulis dalam
@@ -2665,6 +2792,20 @@ function renderKewenangan(){
     'bahkan tanpa akun sekalipun.</td></tr>';
 }
 
+window.simpanWaSaya = async function(){
+  const mentah = document.getElementById('wa_saya').value.trim();
+  if (mentah && !waNormal(mentah)){
+    msgBox('wa_msg','Nomor belum sah. Periksa jumlah angkanya — contoh yang benar: 081910583949.','error');
+    return;
+  }
+  const { error } = await supabaseClient.from('profiles')
+    .update({ whatsapp: mentah || null }).eq('id', currentProfile.id);
+  if (error){ msgBox('wa_msg', error.message, 'error'); return; }
+  currentProfile.whatsapp = mentah || null;
+  document.getElementById('acctWa').textContent = mentah || 'belum diisi';
+  msgBox('wa_msg', mentah ? 'Nomor WhatsApp tersimpan.' : 'Nomor WhatsApp dikosongkan.', 'ok');
+};
+
 function fillAccountInfo(){
   if (!currentProfile) return;
   document.getElementById('acctUsername').textContent = currentProfile.username || '—';
@@ -2673,6 +2814,10 @@ function fillAccountInfo(){
   document.getElementById('acctRole').textContent = r ? (r[1] + ' — ' + r[2]) : currentProfile.role;
   const cur = document.getElementById('em_current');
   if (cur) cur.textContent = currentProfile.email || '—';
+  const wa = currentProfile.whatsapp || '';
+  document.getElementById('acctWa').textContent = wa || 'belum diisi';
+  const waInp = document.getElementById('wa_saya');
+  if (waInp) waInp.value = wa;
   /* Kotak izin Google hanya berguna bagi yang boleh mengunggah. */
   const izin = document.getElementById('izinBox');
   if (izin) izin.style.display = canEdit() ? '' : 'none';
@@ -2959,6 +3104,9 @@ document.getElementById('addUserBtn').addEventListener('click', openUserForm);
 
 /* ================= INIT ================= */
 (async function init(){
+  /* Dipasang lebih dulu supaya kolom kata sandi di layar masuk sudah
+     punya ikon matanya sebelum siapa pun sempat mengetik. */
+  pasangIkonMata();
   if (!supabaseClient) return;
   if (checkRecoveryMode()) return;
   const { data: { session } } = await supabaseClient.auth.getSession();

@@ -164,9 +164,11 @@ footer{border-top:1px solid var(--line); margin-top:36px; padding-top:16px;
 
         <div class="grid">
           <div class="field">
-            <label class="fl" for="f_telp">Nomor HP / WhatsApp</label>
-            <input type="tel" id="f_telp" maxlength="40" autocomplete="tel">
-            <p class="hint">Dipakai hanya bila Administrator perlu mengonfirmasi dengan cepat.</p>
+            <label class="fl" for="f_telp">Nomor WhatsApp <span class="req">*</span></label>
+            <input type="tel" id="f_telp" maxlength="40" required autocomplete="tel"
+                   placeholder="0812xxxxxxxx" minlength="8">
+            <p class="hint">Dipakai Administrator untuk berkoordinasi bila ada yang perlu
+            dipastikan. Boleh ditulis <code>0812…</code> maupun <code>+62812…</code>.</p>
           </div>
           <div class="field">
             <label class="fl" for="f_narahubung">Atasan / narahubung</label>
@@ -219,10 +221,10 @@ footer{border-top:1px solid var(--line); margin-top:36px; padding-top:16px;
     <div class="box" style="text-align:left;">
       <h2 style="margin-top:0;">Yang terjadi selanjutnya</h2>
       <ol class="steps">
-        <li>Administrator menerima pemberitahuan permohonan Anda.</li>
-        <li>Ia meninjau keperluan Anda, dan dapat menyesuaikan hak akses yang diberikan.</li>
-        <li>Keputusannya dikirim ke <b id="s_email"></b>.</li>
-        <li>Bila disetujui, Anda menerima email berisi tautan untuk <b>memasang kata sandi sendiri</b> — Administrator tidak pernah mengetahuinya.</li>
+        <li><b>Tanda terima dikirim sekarang juga</b> ke <b id="s_email"></b>, berisi ringkasan permohonan Anda dan kontak WhatsApp Admin.</li>
+        <li>Administrator menerima pemberitahuan dan meninjau keperluan Anda. Ia dapat menyesuaikan hak akses yang diberikan.</li>
+        <li>Keputusannya dikirim ke alamat email yang sama — disetujui maupun tidak, Anda tetap dikabari.</li>
+        <li>Bila disetujui, email itu memuat tautan untuk <b>memasang kata sandi sendiri</b> — Administrator tidak pernah mengetahuinya.</li>
       </ol>
       <p class="hint" style="margin:0;">Belum ada kabar setelah beberapa hari kerja? Periksa folder spam lebih dulu, lalu hubungi Administrator portal.</p>
     </div>
@@ -278,6 +280,18 @@ $('form').addEventListener('submit', async (ev) => {
   if (keperluan.length < 5){
     pesan('Mohon jelaskan keperluan Anda, satu kalimat pun cukup.', 'error'); return;
   }
+  /* Nomor WhatsApp wajib. Yang dihitung hanya angkanya, supaya penulisan
+     dengan spasi, tanda hubung, atau awalan +62 tetap diterima. */
+  const telp = $('f_telp').value.trim();
+  const telpAngka = telp.replace(/[^0-9]/g, '');
+  if (telpAngka.length < 8){
+    pesan('Nomor WhatsApp wajib diisi, dan sepertinya nomor yang Anda tulis belum lengkap.', 'error');
+    $('f_telp').focus(); return;
+  }
+  if (telpAngka.length > 15){
+    pesan('Nomor WhatsApp terlalu panjang. Periksa kembali penulisannya.', 'error');
+    $('f_telp').focus(); return;
+  }
   if (!gmail(email) && !$('f_konfirm').checked){
     pesan('Alamat ini bukan Gmail. Centang dulu pernyataan bahwa alamat tersebut sudah terdaftar sebagai Akun Google, atau gunakan alamat @gmail.com.', 'error');
     $('googleCek').style.display = 'block';
@@ -306,7 +320,7 @@ $('form').addEventListener('submit', async (ev) => {
     peran_diminta: $('f_peran').value,
     unit_kerja: unit,
     jabatan:    $('f_jabatan').value.trim() || null,
-    telepon:    $('f_telp').value.trim() || null,
+    telepon:    telp,
     keperluan,
     narahubung: $('f_narahubung').value.trim() || null
   };
