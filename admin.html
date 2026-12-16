@@ -240,6 +240,13 @@
     display:flex; align-items:center; justify-content:center;}
   .iz-langkah li b{color:var(--ink);}
   .iz-langkah li .awas{color:var(--rust); font-weight:700;}
+  /* Gambar skema di dalam modal izin — ditampilkan tepat pada saat
+     dibutuhkan, bukan hanya di buku panduan yang belum tentu dibuka. */
+  .iz-gambar{margin:4px 0 14px; padding:12px 12px 8px; border-radius:7px;
+    background:var(--tint-slate); border:1px solid var(--line-soft);}
+  .iz-gambar svg{display:block; width:100%; height:auto;}
+  .iz-gambar-ket{font-size:11px; color:var(--slate); margin:6px 0 0; line-height:1.5;}
+
   .iz-aksi{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:18px;}
   .iz-aksi .tumbuh{flex:1;}
   .iz-nota{font-size:12px; color:var(--slate); margin:14px 0 0; padding-top:13px;
@@ -2542,7 +2549,9 @@ window.bukaIzinDrive = function(sumber){
      seluruh langkahnya — cukup satu kalimat. */
   const ulang = window.GDrive.pernahIzin();
   const langkah = document.getElementById('izLangkah');
+  const gambar  = document.getElementById('izGambar');
   const nota    = document.getElementById('izNota');
+  if (gambar) gambar.style.display = ulang ? 'none' : '';
   const intro   = document.getElementById('izIntro');
   const tombol  = document.getElementById('izTombolMinta');
   if (langkah) langkah.style.display = ulang ? 'none' : '';
@@ -3329,6 +3338,86 @@ document.addEventListener('keydown', e => {
             Tulisan &ldquo;tidak aman&rdquo; wajar: aplikasi ini milik kantor sendiri dan memang belum melewati verifikasi berbayar Google</li>
         <li>Klik <b>Lanjutkan</b>, lalu <b>Izinkan</b></li>
       </ol>
+      <div class="iz-gambar" id="izGambar">
+<svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg"
+     font-family="Inter, DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="pnh" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#BE5428"/>
+    </marker>
+  </defs>
+
+  <!-- ===================== PANEL 1 ===================== -->
+  <g>
+    <rect x="8" y="30" width="340" height="238" rx="8" fill="#FFFFFF" stroke="#C7D7DD"/>
+    <rect x="8" y="30" width="340" height="26" rx="8" fill="#EAF2F4"/>
+    <rect x="8" y="48" width="340" height="8" fill="#EAF2F4"/>
+    <circle cx="25" cy="43" r="4" fill="#C7D7DD"/>
+    <circle cx="38" cy="43" r="4" fill="#C7D7DD"/>
+    <circle cx="51" cy="43" r="4" fill="#C7D7DD"/>
+
+    <text x="26" y="36" font-size="11" font-weight="700" fill="#0E2A38"
+          transform="translate(0,-14)">1 &#183; Layar peringatan muncul</text>
+
+    <text x="26" y="86" font-size="13" font-weight="700" fill="#243C47">Google belum memverifikasi</text>
+    <text x="26" y="104" font-size="13" font-weight="700" fill="#243C47">aplikasi ini</text>
+
+    <rect x="26" y="120" width="290" height="7" rx="3.5" fill="#DEE8EC"/>
+    <rect x="26" y="134" width="268" height="7" rx="3.5" fill="#DEE8EC"/>
+    <rect x="26" y="148" width="214" height="7" rx="3.5" fill="#DEE8EC"/>
+
+    <!-- tautan Lanjutan -->
+    <rect x="21" y="196" width="78" height="26" rx="5" fill="#FBF2EC" stroke="#BE5428" stroke-width="2"/>
+    <text x="60" y="213" font-size="12" font-weight="700" fill="#BE5428" text-anchor="middle">Lanjutan</text>
+
+    <!-- tombol yang harus dihindari -->
+    <rect x="185" y="196" width="140" height="26" rx="5" fill="#DEE8EC"/>
+    <text x="255" y="213" font-size="10" fill="#8CA3AD" text-anchor="middle">Kembali ke tempat aman</text>
+    <g stroke="#B0BFC6" stroke-width="2.4" stroke-linecap="round">
+      <line x1="238" y1="200" x2="272" y2="218"/>
+      <line x1="272" y1="200" x2="238" y2="218"/>
+    </g>
+    <text x="255" y="238" font-size="9" fill="#8CA3AD" text-anchor="middle">jangan klik yang ini</text>
+
+    <path d="M 60 252 L 60 228" stroke="#BE5428" stroke-width="2" fill="none" marker-end="url(#pnh)"/>
+    <text x="60" y="266" font-size="9.5" font-weight="700" fill="#BE5428" text-anchor="middle">klik di sini</text>
+  </g>
+
+  <!-- ===================== PANAH ANTAR PANEL ===================== -->
+  <path d="M 362 150 L 396 150" stroke="#17788C" stroke-width="2.4" fill="none"
+        marker-end="url(#pnh)" opacity="0.85"/>
+
+  <!-- ===================== PANEL 2 ===================== -->
+  <g>
+    <rect x="412" y="30" width="340" height="238" rx="8" fill="#FFFFFF" stroke="#C7D7DD"/>
+    <rect x="412" y="30" width="340" height="26" rx="8" fill="#EAF2F4"/>
+    <rect x="412" y="48" width="340" height="8" fill="#EAF2F4"/>
+    <circle cx="429" cy="43" r="4" fill="#C7D7DD"/>
+    <circle cx="442" cy="43" r="4" fill="#C7D7DD"/>
+    <circle cx="455" cy="43" r="4" fill="#C7D7DD"/>
+
+    <text x="430" y="36" font-size="11" font-weight="700" fill="#0E2A38"
+          transform="translate(0,-14)">2 &#183; Tautan baru terbuka di bawahnya</text>
+
+    <text x="430" y="86" font-size="13" font-weight="700" fill="#243C47">Google belum memverifikasi</text>
+    <text x="430" y="104" font-size="13" font-weight="700" fill="#243C47">aplikasi ini</text>
+
+    <rect x="430" y="120" width="290" height="7" rx="3.5" fill="#DEE8EC"/>
+    <rect x="430" y="134" width="268" height="7" rx="3.5" fill="#DEE8EC"/>
+
+    <text x="430" y="162" font-size="11" fill="#8CA3AD">Lanjutan</text>
+
+    <!-- tautan tujuan -->
+    <rect x="425" y="176" width="306" height="30" rx="5" fill="#FBF2EC" stroke="#BE5428" stroke-width="2"/>
+    <text x="438" y="195" font-size="11" font-weight="700" fill="#BE5428">Buka Portal Manajemen Aset PLN (tidak aman)</text>
+
+    <path d="M 500 240 L 500 212" stroke="#BE5428" stroke-width="2" fill="none" marker-end="url(#pnh)"/>
+    <text x="500" y="254" font-size="9.5" font-weight="700" fill="#BE5428" text-anchor="middle">klik di sini, lalu Izinkan</text>
+  </g>
+</svg>
+        <p class="iz-gambar-ket">Ilustrasi skematis &mdash; letak tombolnya, bukan tampilan aslinya.</p>
+      </div>
       <p class="iz-nota" id="izNota">Cakupan izinnya <b>drive.file</b>: portal hanya dapat menyentuh berkas yang dibuat lewat portal ini,
          dan tidak dapat membaca berkas lain di Drive Anda.</p>
       <div class="iz-aksi">
