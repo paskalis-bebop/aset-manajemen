@@ -586,9 +586,11 @@
         <p class="hint" style="margin:0;">Buat akun baru dan atur hak aksesnya. Perubahan peran berlaku seketika.</p>
         <button class="btn btn-primary" id="addUserBtn">+ Tambah Pengguna</button>
       </div>
+      <div id="user_msg"></div>
+      <div id="grupPeringatan" style="display:none;"></div>
       <div id="userForm"></div>
       <table>
-        <thead><tr><th>User</th><th>Email</th><th>WhatsApp</th><th>Hak Akses</th><th>Bergabung</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>User</th><th>Email</th><th>WhatsApp</th><th>Hak Akses</th><th>Grup Drive</th><th>Bergabung</th><th>Aksi</th></tr></thead>
         <tbody id="usersTableBody"></tbody>
       </table>
 
@@ -699,6 +701,7 @@
         <button class="btn btn-secondary" onclick="loadPermohonan()">Muat Ulang</button>
       </div>
       <div id="perm_msg"></div>
+      <div id="perm_grup" style="display:none;"></div>
       <div id="permKosong" class="note-box" style="display:none;">
         <b>Belum ada permohonan menunggu</b>
         <p>Permohonan masuk lewat halaman <span style="font-family:var(--font-mono);">pengajuan.html</span>, yang ditautkan dari panduan Viewer dan dari layar masuk.</p>
@@ -765,6 +768,17 @@
           </div>
         </div>
         <p class="hint">Alamat panel untuk tombol di email disimpan otomatis dari halaman ini: <span style="font-family:var(--font-mono);" id="mc_url">—</span></p>
+        <div class="form-grid" style="margin-top:16px; padding-top:16px; border-top:1px solid var(--line-soft);">
+          <div class="full"><label>Google Group pengunggah</label>
+            <input type="text" id="mc_grup" maxlength="160" placeholder="kontributor-am-pln@googlegroups.com">
+            <p class="hint" style="margin-top:4px;">Grup yang dibagikan ketiga folder Google Drive sebagai <b>Editor</b>.
+            Boleh ditulis alamat emailnya maupun tautan halamannya. Setelah terisi, panel akan
+            mengingatkan Anda memasukkan setiap Kontributor dan Admin baru ke grup ini
+            &mdash; penambahan anggotanya tetap manual, karena Google Group versi konsumen
+            tidak menyediakan cara otomatis.</p>
+            <p class="hint" style="margin-top:4px;">Halaman anggota: <span style="font-family:var(--font-mono);" id="mc_grup_pratinjau">&mdash;</span></p>
+          </div>
+        </div>
         <div class="form-actions">
           <button class="btn btn-primary" onclick="simpanEmailCfg()">Simpan Pengaturan Email</button>
         </div>
@@ -892,6 +906,10 @@ if (supabaseClient && window.loadTheme) window.loadTheme(supabaseClient);
 let currentProfile = null;
 let SECTIONS = [], PAGES = [], VIDEOS = [], DOCS = [], ASSETS = [];
 let DRIVE_CFG = { google_client_id:'', drive_folder_video:'', drive_folder_image:'', drive_folder_document:'' };
+/* Alamat Google Group pengunggah. Kosong berarti pengingat grup dimatikan. */
+let GRUP = '';
+/* Hanya peran yang mengunggah yang perlu masuk grup. */
+const PERAN_UNGGAH = ['admin','kontributor'];
 
 const authScreen = document.getElementById('authScreen');
 const appScreen = document.getElementById('appScreen');
@@ -977,10 +995,12 @@ async function loadProfileAndShowApp(user){
   await loadSuperAdmin();
   if (isSuperAdmin()) loadPermohonan();
   if (isAdmin()){
+    /* Alamat grup dimuat lebih dulu: tabel pengguna memakainya untuk
+       menyusun tautan "Tambahkan ke grup" pada tiap baris. */
+    await loadEmailCfg();
     loadUsers();
     renderAkses();
     renderPanduanAdmin();
-    loadEmailCfg();
     themeState = await window.loadTheme(supabaseClient);
     renderThemeEditor();
   }
@@ -1040,6 +1060,33 @@ function waNormal(teks){
   return (n.length >= 10 && n.length <= 15) ? n : '';
 }
 
+/* Dari alamat grup menjadi tautan halaman anggotanya.
+   "nama@googlegroups.com" menjadi groups.google.com/g/nama/members.
+   Tautan yang ditempel utuh dipakai apa adanya, supaya grup Workspace
+   dengan domain sendiri tetap terlayani. */
+function grupUrl(teks){
+  const t = String(teks || '').trim();
+  if (!t) return '';
+  if (/^https?:\/\//i.test(t)){
+    return t.replace(/\/+$/, '').replace(/\/members$/, '') + '/members';
+  }
+  const m = t.match(/^([A-Za-z0-9._%+-]+)@googlegroups\.com$/i);
+  if (m) return 'https://groups.google.com/g/' + m[1] + '/members';
+  /* Nama polos tanpa domain juga diterima. */
+  if (/^[A-Za-z0-9._-]+$/.test(t)) return 'https://groups.google.com/g/' + t + '/members';
+  return '';
+}
+
+function pratinjauGrup(){
+  const el = document.getElementById('mc_grup_pratinjau');
+  if (!el) return;
+  const mentah = document.getElementById('mc_grup').value.trim();
+  const u = grupUrl(mentah);
+  if (!mentah){ el.textContent = '— (pengingat grup dimatikan)'; el.style.color = ''; return; }
+  if (!u){ el.textContent = 'alamat belum dikenali'; el.style.color = 'var(--rust)'; return; }
+  el.textContent = u; el.style.color = 'var(--ledger-green)';
+}
+
 function pratinjauWa(){
   const el = document.getElementById('mc_wa_pratinjau');
   if (!el) return;
@@ -1053,11 +1100,12 @@ function pratinjauWa(){
 async function loadEmailCfg(){
   try{
     const { data } = await supabaseClient.from('site_settings').select('key,value')
-      .in('key', ['email_pengirim_nama','email_pengirim_alamat','wa_admin']);
+      .in('key', ['email_pengirim_nama','email_pengirim_alamat','wa_admin','google_group']);
     (data || []).forEach(r => {
       if (r.key === 'email_pengirim_nama')   document.getElementById('mc_nama').value = r.value || '';
       if (r.key === 'email_pengirim_alamat') document.getElementById('mc_alamat').value = r.value || '';
       if (r.key === 'wa_admin')              document.getElementById('mc_wa').value = r.value || '';
+      if (r.key === 'google_group'){ GRUP = r.value || ''; document.getElementById('mc_grup').value = GRUP; }
     });
   } catch(e){}
   const u = document.getElementById('mc_url');
@@ -1065,6 +1113,9 @@ async function loadEmailCfg(){
   const w = document.getElementById('mc_wa');
   if (w && !w.dataset.siap){ w.dataset.siap = '1'; w.addEventListener('input', pratinjauWa); }
   pratinjauWa();
+  const g = document.getElementById('mc_grup');
+  if (g && !g.dataset.siap){ g.dataset.siap = '1'; g.addEventListener('input', pratinjauGrup); }
+  pratinjauGrup();
 }
 
 window.simpanEmailCfg = async function(){
@@ -1078,13 +1129,20 @@ window.simpanEmailCfg = async function(){
     msgBox('mailcfg_msg','Nomor WhatsApp Admin belum sah. Periksa jumlah angkanya — contoh yang benar: 081910583949.','error');
     return;
   }
+  const grupMentah = document.getElementById('mc_grup').value.trim();
+  if (grupMentah && !grupUrl(grupMentah)){
+    msgBox('mailcfg_msg','Alamat Google Group belum dikenali. Tulis alamat emailnya (misal kontributor-am-pln@googlegroups.com) atau tempel tautan halaman grupnya.','error');
+    return;
+  }
   const { error } = await supabaseClient.from('site_settings').upsert([
     { key:'email_pengirim_nama',   value: nama },
     { key:'email_pengirim_alamat', value: alamat },
     { key:'wa_admin',              value: waMentah },
+    { key:'google_group',          value: grupMentah },
     { key:'portal_admin_url',      value: location.origin + location.pathname }
   ], { onConflict:'key' });
   if (error){ msgBox('mailcfg_msg', error.message, 'error'); return; }
+  GRUP = grupMentah;
   msgBox('mailcfg_msg', waMentah
     ? 'Pengaturan email tersimpan. Tombol WhatsApp akan mengarah ke wa.me/' + waNormal(waMentah) + '.'
     : 'Pengaturan email tersimpan. Nomor WhatsApp dikosongkan, jadi tombolnya tidak ditampilkan.', 'ok');
@@ -1303,6 +1361,13 @@ window.putusPermohonan = async function(id, keputusan){
       : 'Permohonan ' + r.nama + ' ditolak. ' +
         (terkirim ? 'Email pemberitahuan terkirim.' : 'Email pemberitahuan gagal terkirim.'),
       terkirim ? 'ok' : 'error');
+
+    /* Pengingat grup, hanya bila yang disetujui memang akan mengunggah.
+       Ditampilkan sebagai kotak yang bertahan di layar, bukan sebagai
+       alert yang hilang sekali klik dan mudah dilupakan. */
+    if (keputusan === 'disetujui' && GRUP && PERAN_UNGGAH.includes(peran)){
+      ingatkanGrup(r.nama, r.email, peran);
+    }
 
     await loadPermohonan();
     if (isAdmin()) loadUsers();
@@ -2129,9 +2194,10 @@ const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map(r => [r[0], r[1]]));
 async function loadUsers(){
   const { data, error } = await supabaseClient.from('profiles').select('*').order('username', { ascending: true });
   const body = document.getElementById('usersTableBody');
-  if (error || !data){ body.innerHTML = '<tr><td colspan="6">Gagal memuat pengguna.</td></tr>'; return; }
+  if (error || !data){ body.innerHTML = '<tr><td colspan="7">Gagal memuat pengguna.</td></tr>'; return; }
   USERS = data;
   renderSuperPilih();
+  renderGrupPeringatan();
   body.innerHTML = data.map(u => {
     const self = currentProfile && u.id === currentProfile.id;
     return `<tr>
@@ -2145,6 +2211,7 @@ async function loadUsers(){
       <td><select class="role-select" ${self ? 'disabled title="Peran akun sendiri tidak dapat diubah dari sini"' : ''} onchange="changeUserRole('${u.id}', this.value)">
         ${ROLE_OPTIONS.map(r => `<option value="${r[0]}" ${u.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}
       </select></td>
+      <td>${selGrup(u)}</td>
       <td style="color:var(--slate); font-size:12.5px;">${u.created_at ? new Date(u.created_at).toLocaleDateString('id-ID') : '-'}</td>
       <td>${self
         ? '<span style="font-size:11.5px; color:var(--slate);">Ubah di tab Akun Saya</span>'
@@ -2152,6 +2219,101 @@ async function loadUsers(){
     </tr>`;
   }).join('');
 }
+
+/* Pengingat yang muncul tepat setelah seorang pengunggah disetujui.
+   Menetap di layar sampai ditutup sendiri, karena inilah satu-satunya
+   langkah dalam seluruh alur yang tidak dapat dikerjakan portal. */
+function ingatkanGrup(nama, email, peran){
+  const kotak = document.getElementById('perm_grup');
+  if (!kotak) return;
+  kotak.style.display = '';
+  kotak.innerHTML =
+    '<div class="wajib-box" style="margin:14px 0 0;">' +
+    '<p style="margin:0 0 6px;"><b class="wajib">Satu langkah manual tersisa.</b> ' +
+    esc(nama) + ' sekarang ' + esc(PERAN_LABEL[peran] || peran) +
+    ', tetapi <b>belum bisa mengunggah berkas</b> sampai alamatnya dimasukkan ke Google Group ' +
+    'yang memegang izin Editor atas ketiga folder Drive.</p>' +
+    '<p style="margin:0 0 10px; font-family:var(--font-mono); font-size:13px;">' + esc(email) + '</p>' +
+    '<a class="btn btn-primary" style="padding:9px 17px; font-size:12.5px; text-decoration:none; margin-right:8px;" ' +
+    'href="' + esc(grupUrl(GRUP)) + '" target="_blank" rel="noopener" ' +
+    'onclick="salinDiam(\'' + esc(email) + '\')">Buka Grup &amp; Salin Alamat &#8599;</a>' +
+    '<button class="btn btn-secondary" style="padding:9px 17px; font-size:12.5px;" ' +
+    'onclick="document.getElementById(\'perm_grup\').style.display=\'none\'">Sudah saya tambahkan</button>' +
+    '<p class="hint" style="margin:10px 0 0;">Lupa menandainya tidak jadi soal &mdash; daftar yang belum ' +
+    'masuk grup selalu terlihat di atas tabel <b>Kelola Pengguna</b>.</p>' +
+    '</div>';
+}
+
+window.salinDiam = function(teks){
+  try { navigator.clipboard.writeText(teks); } catch(e){}
+};
+
+/* Spanduk tunggakan: memperlihatkan siapa saja pengunggah yang belum
+   dimasukkan ke grup, supaya yang terlewat tetap terlihat berhari-hari
+   kemudian — bukan hanya pada detik approval. */
+function renderGrupPeringatan(){
+  const kotak = document.getElementById('grupPeringatan');
+  if (!kotak) return;
+  if (!GRUP){ kotak.style.display = 'none'; return; }
+
+  const tertinggal = (USERS || []).filter(u => PERAN_UNGGAH.includes(u.role) && !u.di_grup);
+  if (!tertinggal.length){ kotak.style.display = 'none'; return; }
+
+  kotak.style.display = '';
+  kotak.innerHTML =
+    '<div class="wajib-box" style="margin-bottom:16px;">' +
+    '<p style="margin:0 0 8px;"><b class="wajib">' + tertinggal.length + ' pengunggah belum masuk Google Group.</b> ' +
+    'Selama belum, unggahan berkas mereka akan ditolak Google walaupun hak aksesnya di portal sudah benar.</p>' +
+    '<p style="margin:0 0 10px;">' + tertinggal.map(u =>
+      '<span style="display:inline-block; background:var(--surface); border:1px solid var(--line-soft); ' +
+      'border-radius:4px; padding:3px 9px; margin:0 6px 6px 0; font-size:12.5px;">' +
+      esc(u.username || u.email || '') + '</span>').join('') + '</p>' +
+    '<a class="btn btn-primary" style="padding:8px 16px; font-size:12.5px; text-decoration:none;" ' +
+    'href="' + esc(grupUrl(GRUP)) + '" target="_blank" rel="noopener">Buka Halaman Anggota Grup &#8599;</a>' +
+    '</div>';
+}
+
+/* Sel kolom "Grup Drive". Hanya peran pengunggah yang ditagih: viewer dan
+   supporter tidak pernah menyentuh Drive, jadi menandainya hanya akan
+   menimbulkan daftar tunggakan palsu. */
+function selGrup(u){
+  if (!PERAN_UNGGAH.includes(u.role))
+    return '<span style="color:var(--slate); font-size:12px;">tidak perlu</span>';
+  if (!GRUP)
+    return '<span style="color:var(--slate); font-size:12px;" title="Isi alamat Google Group di tab Hak Akses">&mdash;</span>';
+
+  if (u.di_grup){
+    return '<button class="icon-btn" style="color:var(--ledger-green); font-weight:700; white-space:nowrap;" ' +
+      'title="Sudah menjadi anggota grup. Klik bila ingin menandainya kembali sebagai belum." ' +
+      'onclick="tandaiGrup(\'' + u.id + '\', false)">&#10003; Sudah</button>';
+  }
+  return '<a class="icon-btn" style="color:var(--rust); font-weight:700; text-decoration:none; ' +
+    'display:inline-block; white-space:nowrap;" ' +
+    'href="' + esc(grupUrl(GRUP)) + '" target="_blank" rel="noopener" ' +
+    'title="Buka halaman anggota grup, tambahkan ' + esc(u.email || '') + ', lalu tandai di sini" ' +
+    'onclick="siapkanTambahGrup(\'' + u.id + '\', \'' + esc(u.email || '') + '\')">Belum &#8599;</a>';
+}
+
+/* Ditekan bersamaan dengan terbukanya halaman grup: email disalin ke papan
+   klip supaya tinggal ditempel, dan barisnya langsung ditandai sudah —
+   sehingga satu klik menyelesaikan satu orang. */
+window.siapkanTambahGrup = async function(userId, email){
+  try { await navigator.clipboard.writeText(email); } catch(e){}
+  setTimeout(() => {
+    if (confirm('Halaman grup sudah dibuka di tab baru, dan alamat\n\n  ' + email +
+                '\n\nsudah disalin — tinggal tempel di kotak "Add members".\n\n' +
+                'Tandai orang ini sebagai SUDAH masuk grup?')){
+      window.tandaiGrup(userId, true);
+    }
+  }, 400);
+};
+
+window.tandaiGrup = async function(userId, nilai){
+  const { error } = await supabaseClient.from('profiles')
+    .update({ di_grup: !!nilai }).eq('id', userId);
+  if (error){ msgBox('user_msg', error.message, 'error'); return; }
+  loadUsers();
+};
 
 window.changeUserRole = async function(userId, newRole){
   const { error } = await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId);
